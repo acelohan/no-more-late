@@ -1,0 +1,69 @@
+package com.acelohan.nomorelate.data
+
+import androidx.room.withTransaction
+import com.acelohan.nomorelate.data.local.CommuteDatabase
+import com.acelohan.nomorelate.data.local.toRow
+import com.acelohan.nomorelate.data.settings.CommuteSettingsStore
+import com.acelohan.nomorelate.domain.CommuteClock
+import com.acelohan.nomorelate.domain.CommuteRules
+import com.acelohan.nomorelate.domain.CommuteSession
+import com.acelohan.nomorelate.domain.CommuteSettings
+import com.acelohan.nomorelate.domain.CompletedTrip
+import com.acelohan.nomorelate.domain.HistoryStats
+import java.util.UUID
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+data class CommuteHistory(val recent: List<CompletedTrip>, val stats: HistoryStats)
+
+class CommuteRepository(
+    private val database: CommuteDatabase,
+    private val settingsStore: CommuteSettingsStore,
+    private val clock: CommuteClock,
+) {
+    private val dao = database.commuteDao()
+
+    val settings = settingsStore.settings
+    val activeSession = dao.observeActive().map { it?.toDomain() }.distinctUntilChanged()
+    val history = database.invalidationTracker.createFlow("completed_trips")
+        .map {
+            database.withTransaction {
+                CommuteHistory(
+                    recent = dao.recentTrips().map { it.toDomain() },
+                    stats = CommuteRules.historyStats(dao.onTimeNewestFirst()),
+                )
+            }
+        }
+        .distinctUntilChanged()
+
+    suspend fun updateSettings(transform: (CommuteSettings) -> CommuteSettings) =
+        settingsStore.update(transform)
+
+    /** Keeps the existing session if Start is requested again. */
+    suspend fun start(): CommuteSession {
+        val reading = clock.read()
+        val snapshot = settings.first()
+        return database.withTransaction {
+            dao.active()?.toDomain() ?: CommuteRules.start(UUID.randomUUID().toString(), snapshot, reading)
+                .also { dao.insertActive(it.toRow()) }
+        }
+    }
+
+    /** A stale action cannot close a different session. */
+    suspend fun arrive(sessionId: String): CompletedTrip? {
+        val reading = clock.read()
+        return database.withTransaction {
+            val session = dao.active()?.toDomain()?.takeIf { it.id == sessionId }
+                ?: return@withTransaction null
+            CommuteRules.complete(session, reading).also {
+                dao.insertTrip(it.toRow())
+                dao.deleteActive(sessionId)
+            }
+        }
+    }
+
+    suspend fun reset(sessionId: String): Boolean = dao.deleteActive(sessionId) != 0
+
+    suspend fun clearHistory() = dao.clearHistory()
+}

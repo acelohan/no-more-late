@@ -1,0 +1,143 @@
+package com.acelohan.nomorelate.data.local
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import com.acelohan.nomorelate.domain.CommuteSession
+import com.acelohan.nomorelate.domain.CommuteSettings
+import com.acelohan.nomorelate.domain.CompletedTrip
+import com.acelohan.nomorelate.domain.TravelMode
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "active_session")
+data class ActiveSessionRow(
+    val sessionId: String,
+    val startedAt: String,
+    val startedElapsedMillis: Long,
+    val bootCount: Int?,
+    val zoneId: String,
+    val targetAt: String,
+    val leaveAt: String,
+    val prepAt: String?,
+    @Embedded(prefix = "settings_") val settings: SessionSettings,
+    @PrimaryKey val slot: Int = 1,
+) {
+    fun toDomain() = CommuteSession(
+        id = sessionId,
+        startedAt = Instant.parse(startedAt),
+        startedElapsedMillis = startedElapsedMillis,
+        bootCount = bootCount,
+        zoneId = ZoneId.of(zoneId),
+        targetAt = Instant.parse(targetAt),
+        leaveAt = Instant.parse(leaveAt),
+        prepAt = prepAt?.let(Instant::parse),
+        settings = settings.toDomain(),
+    )
+}
+
+data class SessionSettings(
+    val origin: String,
+    val destination: String,
+    val travelMode: String,
+    val prepMinutes: Int,
+    val travelEstimateMinutes: Int,
+    val targetTime: String,
+    val isMuted: Boolean,
+) {
+    fun toDomain() = CommuteSettings(
+        origin = origin,
+        destination = destination,
+        travelMode = TravelMode.valueOf(travelMode),
+        prepMinutes = prepMinutes,
+        travelEstimateMinutes = travelEstimateMinutes,
+        targetTime = LocalTime.parse(targetTime),
+        isMuted = isMuted,
+    )
+}
+
+@Entity(tableName = "completed_trips", indices = [Index(value = ["sessionId"], unique = true)])
+data class CompletedTripRow(
+    val sessionId: String,
+    val arrivedAt: String,
+    val actualMillis: Long,
+    val estimatedMinutes: Int,
+    val onTime: Boolean,
+    @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
+) {
+    fun toDomain() = CompletedTrip(
+        sessionId = sessionId,
+        arrivedAt = Instant.parse(arrivedAt),
+        actualMillis = actualMillis,
+        estimatedMinutes = estimatedMinutes,
+        onTime = onTime,
+    )
+}
+
+internal fun CommuteSession.toRow() = ActiveSessionRow(
+    sessionId = id,
+    startedAt = startedAt.toString(),
+    startedElapsedMillis = startedElapsedMillis,
+    bootCount = bootCount,
+    zoneId = zoneId.id,
+    targetAt = targetAt.toString(),
+    leaveAt = leaveAt.toString(),
+    prepAt = prepAt?.toString(),
+    settings = SessionSettings(
+        origin = settings.origin,
+        destination = settings.destination,
+        travelMode = settings.travelMode.name,
+        prepMinutes = settings.prepMinutes,
+        travelEstimateMinutes = settings.travelEstimateMinutes,
+        targetTime = settings.targetTime.toString(),
+        isMuted = settings.isMuted,
+    ),
+)
+
+internal fun CompletedTrip.toRow() = CompletedTripRow(
+    sessionId = sessionId,
+    arrivedAt = arrivedAt.toString(),
+    actualMillis = actualMillis,
+    estimatedMinutes = estimatedMinutes,
+    onTime = onTime,
+)
+
+@Dao
+interface CommuteDao {
+    @Query("SELECT * FROM active_session WHERE slot = 1")
+    fun observeActive(): Flow<ActiveSessionRow?>
+
+    @Query("SELECT * FROM active_session WHERE slot = 1")
+    suspend fun active(): ActiveSessionRow?
+
+    @Insert
+    suspend fun insertActive(row: ActiveSessionRow)
+
+    @Query("DELETE FROM active_session WHERE slot = 1 AND sessionId = :sessionId")
+    suspend fun deleteActive(sessionId: String): Int
+
+    @Insert
+    suspend fun insertTrip(row: CompletedTripRow)
+
+    @Query("SELECT * FROM completed_trips ORDER BY sequence DESC LIMIT 20")
+    suspend fun recentTrips(): List<CompletedTripRow>
+
+    @Query("SELECT onTime FROM completed_trips ORDER BY sequence DESC")
+    suspend fun onTimeNewestFirst(): List<Boolean>
+
+    @Query("DELETE FROM completed_trips")
+    suspend fun clearHistory()
+}
+
+@Database(entities = [ActiveSessionRow::class, CompletedTripRow::class], version = 1)
+abstract class CommuteDatabase : RoomDatabase() {
+    abstract fun commuteDao(): CommuteDao
+}

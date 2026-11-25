@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Commute Anti-Late</string>
+    <string name="tab_countdown">Countdown</string>
+    <string name="tab_route">Route</string>
+    <string name="tab_history">History</string>
+    <string name="countdown_title">Your arrival deadline</string>
+    <string name="countdown_placeholder">Countdown and reminders will appear here.</string>
+    <string name="route_title">Your commute</string>
+    <string name="route_placeholder">Set your starting point, destination, and travel estimate here.</string>
+    <string name="history_title">Your trips</string>
+    <string name="history_placeholder">Completed trips and on-time streaks will appear here.</string>
+</resources>
