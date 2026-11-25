@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commute Anti-Late</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-2">
+  <main class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-3.5 space-y-2.5">
+    <!-- Compact Header -->
+    <header class="flex items-center justify-between gap-2">
+      <h1 class="text-lg font-bold tracking-tight text-white">
+        ⏰ Commute Anti-Late
+      </h1>
+      <button
+        id="muteBtn"
+        type="button"
+        aria-label="Toggle alarm sound"
+        class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+      >
+        🔔 Sound: On
+      </button>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800" role="tablist">
+      <button
+        id="tabTimerBtn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer"
+      >
+        ⏱️ Countdown
+      </button>
+      <button
+        id="tabRouteBtn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="px-2 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer"
+      >
+        🗺️ Route
+      </button>
+      <button
+        id="tabHistoryBtn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        class="px-2 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer"
+      >
+        📊 History <span id="historyCountBadge">(0)</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: Timer & Quick Status -->
+    <div id="panelTimer" class="space-y-2">
+      <!-- Streak Bar -->
+      <section
+        id="streakCard"
+        class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-xs"
+      >
+        <div class="flex items-center gap-1.5">
+          <span>🔥</span>
+          <span class="text-slate-300">On-time streak:</span>
+          <strong id="streakCountText" class="text-amber-300 tabular-nums">0 trips</strong>
+        </div>
+        <span id="bestStreakText" class="text-[11px] text-slate-400 tabular-nums">
+          Best: 0
+        </span>
+      </section>
+
+      <!-- Target time row (compact) -->
+      <section class="bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <label for="targetTimeInput" class="text-xs font-medium text-slate-300">
+          Arrival deadline
+        </label>
+        <div class="flex items-center gap-1.5">
+          <input
+            id="targetTimeInput"
+            type="time"
+            value="08:30"
+            class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            id="resetBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- Circular Countdown Display with Action Button Inside -->
+      <section
+        id="displayCard"
+        class="bg-slate-950/80 border border-slate-800 rounded-2xl py-3 px-4 flex flex-col items-center justify-center transition-colors"
+      >
+        <div class="relative w-56 h-56 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220" aria-hidden="true">
+            <circle
+              cx="110"
+              cy="110"
+              r="98"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="11"
+              class="text-slate-800"
+            />
+            <circle
+              id="progressRing"
+              cx="110"
+              cy="110"
+              r="98"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="11"
+              stroke-linecap="round"
+              stroke-dasharray="615.75"
+              stroke-dashoffset="615.75"
+              class="text-indigo-500 transition-all duration-500"
+            />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+            <p id="statusBadge" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Ready to start
+            </p>
+            <div
+              id="countdownText"
+              class="mt-0.5 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white"
+            >
+              00:00:00
+            </div>
+            <p id="targetSummary" class="mt-0.5 text-[11px] text-slate-400 leading-tight">
+              Set a time &amp; press Start
+            </p>
+            <div class="mt-2.5">
+              <button
+                id="startBtn"
+                type="button"
+                class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-lg shadow-indigo-500/30 transition cursor-pointer"
+              >
+                ▶ Start
+              </button>
+              <button
+                id="arrivedBtn"
+                type="button"
+                class="hidden px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+              >
+                ✓ I’m here!
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Milestone Strip -->
+      <section
+        id="comparisonBox"
+        class="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5 space-y-1 text-xs"
+      >
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex items-center justify-between bg-slate-900/70 rounded-lg px-2.5 py-1.5">
+            <span class="text-[11px] text-slate-400">Get ready</span>
+            <strong id="recommendedPrepText" class="text-sm text-amber-300 tabular-nums">--:--</strong>
+          </div>
+          <div class="flex items-center justify-between bg-slate-900/70 rounded-lg px-2.5 py-1.5">
+            <span class="text-[11px] text-slate-400">Leave home</span>
+            <strong id="recommendedLeaveText" class="text-sm text-sky-300 tabular-nums">--:--</strong>
+          </div>
+        </div>
+        <p id="paceFeedbackText" class="text-[11px] text-slate-400 leading-relaxed">
+          Get ready at <strong>--:--</strong> and leave at <strong>--:--</strong>.
+        </p>
+      </section>
+
+      <!-- Dynamic Alert Banners -->
+      <section
+        id="milestoneBanner"
+        class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 flex items-center justify-between gap-2"
+      >
+        <div>
+          <p id="milestoneTitle" class="text-xs font-semibold text-amber-200"></p>
+          <p id="milestoneDetail" class="text-[11px] text-amber-300/90"></p>
+        </div>
+        <button
+          id="dismissMilestoneBtn"
+          type="button"
+          class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer"
+        >
+          Got it
+        </button>
+      </section>
+
+      <section
+        id="arrivalBanner"
+        class="hidden bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3 space-y-0.5"
+      >
+        <p id="arrivalTitle" class="text-xs font-semibold text-emerald-200"></p>
+        <p id="arrivalDetail" class="text-[11px] text-emerald-300/90"></p>
+      </section>
+
+      <section
+        id="alarmBanner"
+        class="hidden bg-rose-500/15 border border-rose-500/40 rounded-xl p-3 flex items-center justify-between gap-2"
+      >
+        <div>
+          <p class="text-xs font-semibold text-rose-200">⏰ Time’s up!</p>
+          <p class="text-[11px] text-rose-300/90">Your arrival deadline has passed.</p>
+        </div>
+        <button
+          id="stopAlarmBtn"
+          type="button"
+          class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer"
+        >
+          Stop alarm
+        </button>
+      </section>
+
+    </div>
+
+    <!-- TAB 2: Route & Time Settings -->
+    <div id="panelRoute" class="hidden space-y-3">
+      <section class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Locations &amp; vehicle
+          </h2>
+          <a
+            id="openMapsLink"
+            href="https://www.google.com/maps"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition"
+          >
+            Open Google Maps ↗
+          </a>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <label for="originInput" class="block text-xs text-slate-400 mb-1">
+              Starting point (Home)
+            </label>
+            <input
+              id="originInput"
+              type="text"
+              placeholder="e.g. Tan Binh District, Ho Chi Minh City"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+          <div>
+            <label for="destInput" class="block text-xs text-slate-400 mb-1">
+              Destination (Work)
+            </label>
+            <input
+              id="destInput"
+              type="text"
+              placeholder="e.g. District 1, Ho Chi Minh City"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <label for="travelModeSelect" class="text-xs text-slate-300">
+              Commute vehicle
+            </label>
+            <select
+              id="travelModeSelect"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="two-wheeler">🛵 Motorcycle</option>
+              <option value="driving">🚗 Car</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+          Time estimates
+        </h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prepMinutesInput" class="block text-xs text-slate-400 mb-1">
+              Prep (min)
+            </label>
+            <input
+              id="prepMinutesInput"
+              type="number"
+              min="0"
+              max="180"
+              value="15"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-white text-right focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+          <div>
+            <label for="googleEstimateInput" class="block text-xs text-slate-400 mb-1">
+              Travel (min)
+            </label>
+            <input
+              id="googleEstimateInput"
+              type="number"
+              min="1"
+              max="300"
+              value="25"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-white text-right focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Changes are saved automatically and reflected in the <strong>Countdown</strong> tab.
+        </p>
+      </section>
+
+      <!-- Quick test tools moved here to keep Timer tab compact -->
+      <section class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-xs text-slate-400">
+        <span>Alarm test:</span>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="demo10sBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+          >
+            10-second test
+          </button>
+          <button
+            id="testBellBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+          >
+            Preview sound
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: History -->
+    <div id="panelHistory" class="hidden space-y-3">
+      <section class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Commute history</h2>
+            <p id="historyStatsText" class="text-[11px] text-slate-400">
+              No trips saved yet.
+            </p>
+          </div>
+          <button
+            id="clearHistoryBtn"
+            type="button"
+            class="hidden px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer"
+          >
+            Clear history
+          </button>
+        </div>
+        <ul id="historyList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const tabTimerBtn = document.getElementById('tabTimerBtn');
+    const tabRouteBtn = document.getElementById('tabRouteBtn');
+    const tabHistoryBtn = document.getElementById('tabHistoryBtn');
+    const panelTimer = document.getElementById('panelTimer');
+    const panelRoute = document.getElementById('panelRoute');
+    const panelHistory = document.getElementById('panelHistory');
+    const historyCountBadge = document.getElementById('historyCountBadge');
+
+    const targetTimeInput = document.getElementById('targetTimeInput');
+    const startBtn = document.getElementById('startBtn');
+    const arrivedBtn = document.getElementById('arrivedBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const demo10sBtn = document.getElementById('demo10sBtn');
+    const testBellBtn = document.getElementById('testBellBtn');
+    const stopAlarmBtn = document.getElementById('stopAlarmBtn');
+
+    const originInput = document.getElementById('originInput');
+    const destInput = document.getElementById('destInput');
+    const travelModeSelect = document.getElementById('travelModeSelect');
+    const openMapsLink = document.getElementById('openMapsLink');
+    const prepMinutesInput = document.getElementById('prepMinutesInput');
+    const googleEstimateInput = document.getElementById('googleEstimateInput');
+    const recommendedPrepText = document.getElementById('recommendedPrepText');
+    const recommendedLeaveText = document.getElementById('recommendedLeaveText');
+    const paceFeedbackText = document.getElementById('paceFeedbackText');
+    const comparisonBox = document.getElementById('comparisonBox');
+
+    const displayCard = document.getElementById('displayCard');
+    const statusBadge = document.getElementById('statusBadge');
+    const countdownText = document.getElementById('countdownText');
+    const targetSummary = document.getElementById('targetSummary');
+    const progressRing = document.getElementById('progressRing');
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 98;
+    const alarmBanner = document.getElementById('alarmBanner');
+    const arrivalBanner = document.getElementById('arrivalBanner');
+    const arrivalTitle = document.getElementById('arrivalTitle');
+    const arrivalDetail = document.getElementById('arrivalDetail');
+    const milestoneBanner = document.getElementById('milestoneBanner');
+    const milestoneTitle = document.getElementById('milestoneTitle');
+    const milestoneDetail = document.getElementById('milestoneDetail');
+    const dismissMilestoneBtn = document.getElementById('dismissMilestoneBtn');
+    const streakCard = document.getElementById('streakCard');
+    const streakCountText = document.getElementById('streakCountText');
+    const bestStreakText = document.getElementById('bestStreakText');
+    const historyStatsText = document.getElementById('historyStatsText');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    let timerId = null;
+    let alarmLoopId = null;
+    let startTimestamp = null;
+    let targetTimestamp = null;
+    let prepTimestamp = null;
+    let leaveTimestamp = null;
+    let prepAlerted = false;
+    let leaveAlerted = false;
+    let totalDurationMs = 0;
+    let isDemoMode = false;
+    let isMuted = false;
+    let audioCtx = null;
+    let confirmClearTimer = null;
+    let commuteHistory = [];
+
+    function switchTab(activeKey) {
+      const tabs = [
+        { key: 'timer', btn: tabTimerBtn, panel: panelTimer },
+        { key: 'route', btn: tabRouteBtn, panel: panelRoute },
+        { key: 'history', btn: tabHistoryBtn, panel: panelHistory }
+      ];
+      tabs.forEach(({ key, btn, panel }) => {
+        const isActive = key === activeKey;
+        panel.classList.toggle('hidden', !isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          btn.className = 'px-2 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer';
+        } else {
+          btn.className = 'px-2 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer';
+        }
+      });
+    }
+
+    tabTimerBtn.addEventListener('click', () => switchTab('timer'));
+    tabRouteBtn.addEventListener('click', () => switchTab('route'));
+    tabHistoryBtn.addEventListener('click', () => switchTab('history'));
+
+    function loadSavedRoute() {
+      try {
+        const savedOrigin = localStorage.getItem('commute_origin');
+        const savedDest = localStorage.getItem('commute_dest');
+        const savedMode = localStorage.getItem('commute_travel_mode');
+        const savedPrep = localStorage.getItem('commute_prep_mins');
+        const savedEst = localStorage.getItem('commute_google_est');
+        if (savedOrigin) originInput.value = savedOrigin;
+        if (savedDest) destInput.value = savedDest;
+        if (savedMode) travelModeSelect.value = savedMode;
+        if (savedPrep !== null && savedPrep !== '') prepMinutesInput.value = savedPrep;
+        if (savedEst) googleEstimateInput.value = savedEst;
+      } catch (e) {}
+    }
+
+    function saveRoute() {
+      try {
+        localStorage.setItem('commute_origin', originInput.value.trim());
+        localStorage.setItem('commute_dest', destInput.value.trim());
+        localStorage.setItem('commute_travel_mode', travelModeSelect.value);
+        localStorage.setItem('commute_prep_mins', prepMinutesInput.value);
+        localStorage.setItem('commute_google_est', googleEstimateInput.value);
+      } catch (e) {}
+    }
+
+    function updateGoogleMapsUrl() {
+      const origin = originInput.value.trim();
+      const dest = destInput.value.trim();
+      const mode = travelModeSelect.value || 'two-wheeler';
+      if (origin && dest) {
+        const params = new URLSearchParams({
+          api: '1',
+          origin,
+          destination: dest,
+          travelmode: mode
+        });
+        openMapsLink.href = `https://www.google.com/maps/dir/?${params.toString()}`;
+      } else if (dest) {
+        const params = new URLSearchParams({
+          api: '1',
+          destination: dest,
+          travelmode: mode
+        });
+        openMapsLink.href = `https://www.google.com/maps/dir/?${params.toString()}`;
+      } else {
+        openMapsLink.href = 'https://www.google.com/maps';
+      }
+      saveRoute();
+    }
+
+    function getPrepMinutes() {
+      const val = parseFloat(prepMinutesInput.value);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+
+    function getGoogleEstimateMinutes() {
+      const val = parseFloat(googleEstimateInput.value);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+
+    function formatClockMinutes(totalMins) {
+      let mins = Math.round(totalMins);
+      while (mins < 0) mins += 24 * 60;
+      const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+      const mm = String(mins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function updateRecommendedLeaveTime() {
+      const val = targetTimeInput.value;
+      const estMins = getGoogleEstimateMinutes();
+      const prepMins = getPrepMinutes();
+      if (!val || !val.includes(':') || estMins <= 0) {
+        recommendedPrepText.textContent = '--:--';
+        recommendedLeaveText.textContent = '--:--';
+        return;
+      }
+      const [h, m] = val.split(':').map(Number);
+      const totalTargetMins = h * 60 + m;
+      const leaveMins = totalTargetMins - estMins;
+      const prepMinsClock = leaveMins - prepMins;
+      recommendedLeaveText.textContent = formatClockMinutes(leaveMins);
+      recommendedPrepText.textContent = formatClockMinutes(prepMinsClock);
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playBellChime() {
+      if (isMuted) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const notes = [880, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.35);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.36);
+      });
+    }
+
+    function playGentleReminder() {
+      if (isMuted) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const notes = [659.25, 880];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.18 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.18 + 0.35);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.18);
+        osc.stop(now + idx * 0.18 + 0.36);
+      });
+    }
+
+    function showMilestoneReminder(title, detail, isUrgent) {
+      milestoneTitle.textContent = title;
+      milestoneDetail.textContent = detail;
+      if (isUrgent) {
+        milestoneBanner.className = 'bg-orange-500/15 border border-orange-500/40 rounded-xl p-3 flex items-center justify-between gap-2';
+        milestoneTitle.className = 'text-xs font-semibold text-orange-200';
+        milestoneDetail.className = 'text-[11px] text-orange-300/90';
+        dismissMilestoneBtn.className = 'shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white transition cursor-pointer';
+      } else {
+        milestoneBanner.className = 'bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 flex items-center justify-between gap-2';
+        milestoneTitle.className = 'text-xs font-semibold text-amber-200';
+        milestoneDetail.className = 'text-[11px] text-amber-300/90';
+        dismissMilestoneBtn.className = 'shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer';
+      }
+      playGentleReminder();
+    }
+
+    function checkMilestoneReminders(nowMs) {
+      if (isDemoMode || targetTimestamp === null || nowMs >= targetTimestamp) return;
+      const estMins = getGoogleEstimateMinutes();
+      const prepMins = getPrepMinutes();
+
+      if (leaveTimestamp !== null && nowMs >= leaveTimestamp && !leaveAlerted) {
+        leaveAlerted = true;
+        prepAlerted = true;
+        showMilestoneReminder(
+          '🛵 Time to leave now!',
+          `Leave at ${recommendedLeaveText.textContent} (about ${estMins} min travel).`,
+          true
+        );
+      } else if (prepTimestamp !== null && nowMs >= prepTimestamp && !prepAlerted && prepMins > 0) {
+        prepAlerted = true;
+        showMilestoneReminder(
+          '🪥 Time to get ready!',
+          `You have ${prepMins} min to get ready before leaving at ${recommendedLeaveText.textContent}.`,
+          false
+        );
+      }
+    }
+
+    function updatePaceComparison(remainingMs) {
+      const estMins = getGoogleEstimateMinutes();
+      const prepMins = getPrepMinutes();
+      if (estMins <= 0) {
+        paceFeedbackText.textContent = 'Enter your estimated travel time in the Route tab.';
+        return;
+      }
+
+      if (targetTimestamp === null || isDemoMode) {
+        paceFeedbackText.innerHTML = `Get ready at <strong>${recommendedPrepText.textContent}</strong> (${prepMins} min) • Leave at <strong>${recommendedLeaveText.textContent}</strong> (${estMins} min).`;
+        comparisonBox.className = 'rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-2 text-xs';
+        return;
+      }
+
+      const remainingMins = remainingMs / 60000;
+      const diffMins = remainingMins - estMins;
+      const absDiff = Math.abs(diffMins).toFixed(1);
+
+      if (remainingMs <= 0) {
+        paceFeedbackText.innerHTML = '<span class="text-rose-300 font-semibold">Your arrival deadline has passed.</span>';
+        comparisonBox.className = 'rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-2 text-xs';
+      } else if (remainingMins > estMins + prepMins) {
+        const untilPrep = (remainingMins - estMins - prepMins).toFixed(0);
+        paceFeedbackText.innerHTML = `<span class="text-emerald-300 font-semibold">${untilPrep} min until prep time</span> — you have time to spare.`;
+        comparisonBox.className = 'rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2 text-xs';
+      } else if (diffMins > 2) {
+        paceFeedbackText.innerHTML = `<span class="text-amber-300 font-semibold">Get ready now</span> — leave in ${diffMins.toFixed(1)} min.`;
+        comparisonBox.className = 'rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2 text-xs';
+      } else if (diffMins >= -2) {
+        paceFeedbackText.innerHTML = `<span class="text-orange-300 font-semibold">Time to leave!</span> About ${estMins} min of travel remain.`;
+        comparisonBox.className = 'rounded-xl bg-orange-500/10 border border-orange-500/30 p-3 space-y-2 text-xs';
+      } else {
+        paceFeedbackText.innerHTML = `<span class="text-rose-300 font-semibold">${absDiff} min behind schedule</span> for a ${estMins} min trip — leave now!`;
+        comparisonBox.className = 'rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-2 text-xs';
+      }
+    }
+
+    function stopAlarm() {
+      if (alarmLoopId !== null) {
+        clearInterval(alarmLoopId);
+        alarmLoopId = null;
+      }
+      alarmBanner.classList.add('hidden');
+    }
+
+    function triggerAlarm() {
+      stopAlarm();
+      alarmBanner.classList.remove('hidden');
+      playBellChime();
+      alarmLoopId = setInterval(playBellChime, 1800);
+    }
+
+    function formatDuration(ms) {
+      const clamped = Math.max(0, Math.floor(ms / 1000));
+      const hrs = String(Math.floor(clamped / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((clamped % 3600) / 60)).padStart(2, '0');
+      const secs = String(clamped % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function updateVisualState(remainingMs) {
+      displayCard.classList.remove('border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50');
+      progressRing.classList.remove('text-emerald-500', 'text-amber-400', 'text-rose-500', 'text-indigo-500');
+
+      if (remainingMs <= 0) {
+        statusBadge.textContent = 'Time’s up';
+        statusBadge.className = 'text-[10px] font-semibold uppercase tracking-wider text-rose-400';
+        displayCard.classList.add('border-rose-500/50');
+        progressRing.classList.add('text-rose-500');
+        progressRing.style.strokeDashoffset = '0';
+        return;
+      }
+
+      if (remainingMs <= 5 * 60 * 1000) {
+        statusBadge.textContent = 'Almost out of time!';
+        statusBadge.className = 'text-[10px] font-semibold uppercase tracking-wider text-amber-400';
+        displayCard.classList.add('border-amber-500/40');
+        progressRing.classList.add('text-amber-400');
+      } else {
+        statusBadge.textContent = 'Counting down';
+        statusBadge.className = 'text-[10px] font-semibold uppercase tracking-wider text-emerald-400';
+        displayCard.classList.add('border-emerald-500/40');
+        progressRing.classList.add('text-emerald-500');
+      }
+
+      const remainingRatio = totalDurationMs > 0
+        ? Math.min(1, Math.max(0, remainingMs / totalDurationMs))
+        : 0;
+      const offset = RING_CIRCUMFERENCE * (1 - remainingRatio);
+      progressRing.style.strokeDashoffset = offset.toFixed(2);
+    }
+
+    function startCountdownTo(endTimeMs, labelText, demoFlag) {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      stopAlarm();
+      arrivalBanner.classList.add('hidden');
+      milestoneBanner.classList.add('hidden');
+      ensureAudioContext();
+
+      isDemoMode = Boolean(demoFlag);
+      startTimestamp = Date.now();
+      targetTimestamp = endTimeMs;
+      totalDurationMs = Math.max(1000, targetTimestamp - startTimestamp);
+      targetSummary.innerHTML = labelText;
+
+      prepAlerted = false;
+      leaveAlerted = false;
+
+      if (!isDemoMode) {
+        const estMs = getGoogleEstimateMinutes() * 60000;
+        const prepMs = getPrepMinutes() * 60000;
+        leaveTimestamp = estMs > 0 ? targetTimestamp - estMs : null;
+        prepTimestamp = leaveTimestamp !== null ? leaveTimestamp - prepMs : null;
+        startBtn.classList.add('hidden');
+        arrivedBtn.classList.remove('hidden');
+      } else {
+        leaveTimestamp = null;
+        prepTimestamp = null;
+        startBtn.classList.add('hidden');
+        arrivedBtn.classList.add('hidden');
+      }
+
+      const tick = () => {
+        const nowMs = Date.now();
+        const remainingMs = targetTimestamp - nowMs;
+        countdownText.textContent = formatDuration(remainingMs);
+        updateVisualState(remainingMs);
+        checkMilestoneReminders(nowMs);
+        updatePaceComparison(remainingMs);
+
+        if (remainingMs <= 0) {
+          clearInterval(timerId);
+          timerId = null;
+          triggerAlarm();
+        }
+      };
+
+      tick();
+      timerId = setInterval(tick, 250);
+    }
+
+    function computeTargetFromInput() {
+      const val = targetTimeInput.value;
+      if (!val || !val.includes(':')) return null;
+
+      const [h, m] = val.split(':').map(Number);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+
+      let isTomorrow = false;
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+        isTomorrow = true;
+      }
+      return { timestamp: target.getTime(), timeStr: val, isTomorrow };
+    }
+
+    startBtn.addEventListener('click', () => {
+      const parsed = computeTargetFromInput();
+      if (!parsed) return;
+      const dayNote = parsed.isTomorrow ? 'tomorrow' : 'today';
+      startCountdownTo(
+        parsed.timestamp,
+        `Arrive by <strong class="text-slate-200">${parsed.timeStr}</strong> (${dayNote})`,
+        false
+      );
+    });
+
+    arrivedBtn.addEventListener('click', () => {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      stopAlarm();
+      arrivedBtn.classList.add('hidden');
+      startBtn.classList.remove('hidden');
+
+      const elapsedMins = Math.max(0.1, (Date.now() - startTimestamp) / 60000);
+      const estMins = getGoogleEstimateMinutes();
+      const onTime = Date.now() <= targetTimestamp;
+
+      arrivalBanner.classList.remove('hidden');
+      arrivalTitle.textContent = onTime
+        ? '🎉 You made it to work on time!'
+        : '⚠️ You arrived after your deadline.';
+
+      if (estMins > 0) {
+        const diff = estMins - elapsedMins;
+        if (diff > 0.5) {
+          arrivalDetail.textContent = `${elapsedMins.toFixed(1)} min since start — ${diff.toFixed(1)} min under the ${estMins} min estimate.`;
+        } else if (diff < -0.5) {
+          arrivalDetail.textContent = `${elapsedMins.toFixed(1)} min since start — ${Math.abs(diff).toFixed(1)} min over the ${estMins} min estimate.`;
+        } else {
+          arrivalDetail.textContent = `${elapsedMins.toFixed(1)} min since start — close to the ${estMins} min estimate.`;
+        }
+      } else {
+        arrivalDetail.textContent = `Time since start: ${elapsedMins.toFixed(1)} min.`;
+      }
+
+      addHistoryEntry({
+        timestamp: Date.now(),
+        actualMins: Number(elapsedMins.toFixed(1)),
+        estMins,
+        onTime
+      });
+    });
+
+    demo10sBtn.addEventListener('click', () => {
+      switchTab('timer');
+      const endMs = Date.now() + 10 * 1000;
+      startCountdownTo(
+        endMs,
+        'Quick test: <strong class="text-slate-200">10 seconds</strong>',
+        true
+      );
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      stopAlarm();
+      arrivedBtn.classList.add('hidden');
+      startBtn.classList.remove('hidden');
+      arrivalBanner.classList.add('hidden');
+      milestoneBanner.classList.add('hidden');
+      targetTimestamp = null;
+      startTimestamp = null;
+      prepTimestamp = null;
+      leaveTimestamp = null;
+      prepAlerted = false;
+      leaveAlerted = false;
+      totalDurationMs = 0;
+      isDemoMode = false;
+      countdownText.textContent = '00:00:00';
+      statusBadge.textContent = 'Ready to start';
+      statusBadge.className = 'text-[10px] font-semibold uppercase tracking-wider text-slate-400';
+      displayCard.classList.remove('border-emerald-500/40', 'border-amber-500/40', 'border-rose-500/50');
+      progressRing.className = 'text-indigo-500 transition-all duration-500';
+      progressRing.style.strokeDashoffset = RING_CIRCUMFERENCE.toFixed(2);
+      targetSummary.textContent = 'Set a time & press Start';
+      updatePaceComparison(0);
+    });
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? '🔕 Sound: Off' : '🔔 Sound: On';
+      if (isMuted && alarmLoopId !== null) {
+        clearInterval(alarmLoopId);
+        alarmLoopId = null;
+      }
+    });
+
+    testBellBtn.addEventListener('click', () => {
+      playBellChime();
+    });
+
+    stopAlarmBtn.addEventListener('click', () => {
+      stopAlarm();
+    });
+
+    dismissMilestoneBtn.addEventListener('click', () => {
+      milestoneBanner.classList.add('hidden');
+    });
+
+    originInput.addEventListener('input', updateGoogleMapsUrl);
+    destInput.addEventListener('input', updateGoogleMapsUrl);
+    travelModeSelect.addEventListener('change', updateGoogleMapsUrl);
+
+    targetTimeInput.addEventListener('input', () => {
+      updateRecommendedLeaveTime();
+      if (targetTimestamp === null) updatePaceComparison(0);
+    });
+
+    prepMinutesInput.addEventListener('input', () => {
+      saveRoute();
+      updateRecommendedLeaveTime();
+      if (targetTimestamp !== null && !isDemoMode) {
+        const estMs = getGoogleEstimateMinutes() * 60000;
+        const prepMs = getPrepMinutes() * 60000;
+        leaveTimestamp = estMs > 0 ? targetTimestamp - estMs : null;
+        prepTimestamp = leaveTimestamp !== null ? leaveTimestamp - prepMs : null;
+        updatePaceComparison(targetTimestamp - Date.now());
+      } else {
+        updatePaceComparison(0);
+      }
+    });
+
+    googleEstimateInput.addEventListener('input', () => {
+      saveRoute();
+      updateRecommendedLeaveTime();
+      if (targetTimestamp !== null && !isDemoMode) {
+        const estMs = getGoogleEstimateMinutes() * 60000;
+        const prepMs = getPrepMinutes() * 60000;
+        leaveTimestamp = estMs > 0 ? targetTimestamp - estMs : null;
+        prepTimestamp = leaveTimestamp !== null ? leaveTimestamp - prepMs : null;
+        updatePaceComparison(targetTimestamp - Date.now());
+      } else {
+        updatePaceComparison(0);
+      }
+    });
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem('commute_history');
+        const parsed = raw ? JSON.parse(raw) : [];
+        commuteHistory = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        commuteHistory = [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('commute_history', JSON.stringify(commuteHistory));
+      } catch (e) {}
+    }
+
+    function addHistoryEntry(entry) {
+      commuteHistory.unshift(entry);
+      if (commuteHistory.length > 20) {
+        commuteHistory = commuteHistory.slice(0, 20);
+      }
+      saveHistory();
+      renderHistory();
+    }
+
+    function updateStreakDisplay() {
+      let currentStreak = 0;
+      for (let i = 0; i < commuteHistory.length; i++) {
+        if (commuteHistory[i].onTime) {
+          currentStreak++;
+        } else {
+          break;
+        }
+      }
+
+      let bestStreak = 0;
+      let running = 0;
+      for (let i = commuteHistory.length - 1; i >= 0; i--) {
+        if (commuteHistory[i].onTime) {
+          running++;
+          if (running > bestStreak) bestStreak = running;
+        } else {
+          running = 0;
+        }
+      }
+
+      streakCountText.textContent = `${currentStreak} trips`;
+      bestStreakText.textContent = `Best: ${bestStreak}`;
+      if (currentStreak > 0) {
+        streakCard.className = 'flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-xs';
+      } else {
+        streakCard.className = 'flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-xs';
+      }
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      historyCountBadge.textContent = `(${commuteHistory.length})`;
+      updateStreakDisplay();
+
+      if (commuteHistory.length === 0) {
+        historyStatsText.textContent = 'No trips yet. Tap "I’m here!" during a session to save your trip.';
+        clearHistoryBtn.classList.add('hidden');
+        return;
+      }
+
+      clearHistoryBtn.classList.remove('hidden');
+      const onTimeCount = commuteHistory.filter((item) => item.onTime).length;
+      historyStatsText.textContent = `${commuteHistory.length} saved • ${onTimeCount} on time`;
+
+      commuteHistory.forEach((item) => {
+        const d = new Date(item.timestamp);
+        const dateStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} • ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const diff = item.estMins > 0 ? item.estMins - item.actualMins : 0;
+
+        let diffBadge = '<span class="text-slate-400">No estimate</span>';
+        if (item.estMins > 0) {
+          if (diff > 0.5) {
+            diffBadge = `<span class="text-emerald-300 font-medium">${diff.toFixed(1)} min under</span>`;
+          } else if (diff < -0.5) {
+            diffBadge = `<span class="text-rose-300 font-medium">${Math.abs(diff).toFixed(1)} min over</span>`;
+          } else {
+            diffBadge = '<span class="text-slate-300 font-medium">Close to estimate</span>';
+          }
+        }
+
+        const statusDot = item.onTime
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">On time</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-semibold">Late</span>';
+
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs';
+        li.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-300 font-medium tabular-nums">${dateStr}</span>
+              ${statusDot}
+            </div>
+            <div class="text-[11px] text-slate-400">
+              Since start: <strong class="text-slate-200">${item.actualMins} min</strong> • Est.: ${item.estMins} min
+            </div>
+          </div>
+          <div class="text-right shrink-0 text-[11px]">
+            ${diffBadge}
+          </div>
+        `;
+        historyList.appendChild(li);
+      });
+    }
+
+    clearHistoryBtn.addEventListener('click', () => {
+      if (clearHistoryBtn.dataset.confirming === 'true') {
+        commuteHistory = [];
+        saveHistory();
+        renderHistory();
+        clearHistoryBtn.dataset.confirming = 'false';
+        clearHistoryBtn.textContent = 'Clear history';
+        if (confirmClearTimer) clearTimeout(confirmClearTimer);
+        return;
+      }
+      clearHistoryBtn.dataset.confirming = 'true';
+      clearHistoryBtn.textContent = 'Tap again to clear';
+      if (confirmClearTimer) clearTimeout(confirmClearTimer);
+      confirmClearTimer = setTimeout(() => {
+        clearHistoryBtn.dataset.confirming = 'false';
+        clearHistoryBtn.textContent = 'Clear history';
+      }, 3000);
+    });
+
+    loadSavedRoute();
+    loadHistory();
+    renderHistory();
+    updateGoogleMapsUrl();
+    updateRecommendedLeaveTime();
+    updatePaceComparison(0);
+  </script>
+</body>
+</html>
