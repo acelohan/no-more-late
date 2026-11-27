@@ -1,6 +1,7 @@
 package com.acelohan.nomorelate.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.acelohan.nomorelate.data.local.CommuteDatabase
 import com.acelohan.nomorelate.data.settings.CommuteSettingsStore
 import com.acelohan.nomorelate.domain.ClockReading
+import com.acelohan.nomorelate.domain.CommutePhase
 import com.acelohan.nomorelate.domain.HistoryStats
 import com.acelohan.nomorelate.domain.TravelMode
 import java.io.File
@@ -115,6 +117,93 @@ class CommuteRepositoryTest {
             assertNull(repository.arrive(old.id))
             assertEquals(current, repository.activeSession.first())
             assertTrue(repository.history.first().recent.isEmpty())
+        }
+    }
+
+    @Test
+    fun claimsEachPhaseOnceAndKeepsSilencedDeadlineAcrossDatabaseReopen() {
+        runBlocking {
+            val session = repository.start()
+            assertEquals(ReminderState(session.id, null, false), repository.activeReminderState.first())
+            assertFalse(repository.claimReminder(session.id, CommutePhase.BEFORE_PREP))
+
+            val competingClaims = List(2) { async { repository.claimReminder(session.id, CommutePhase.GET_READY) } }
+            assertEquals(1, competingClaims.count { it.await() })
+            assertTrue(repository.claimReminder(session.id, CommutePhase.LEAVE))
+            assertFalse(repository.claimReminder(session.id, CommutePhase.GET_READY))
+            assertTrue(repository.silenceDeadline(session.id))
+            assertFalse(repository.claimReminder(session.id, CommutePhase.DEADLINE))
+
+            close()
+            reopen()
+
+            assertEquals(session, repository.currentSession())
+            assertEquals(ReminderState(session.id, CommutePhase.LEAVE, true), repository.reminderState(session.id))
+            assertFalse(repository.claimReminder(session.id, CommutePhase.DEADLINE))
+            assertTrue(repository.reset(session.id))
+            val replacement = repository.start()
+            assertFalse(repository.silenceDeadline(session.id))
+            assertFalse(repository.claimReminder(session.id, CommutePhase.DEADLINE))
+            assertNull(repository.reminderState(session.id))
+            assertEquals(ReminderState(replacement.id, null, false), repository.activeReminderState.first())
+            assertTrue(repository.claimReminder(replacement.id, CommutePhase.DEADLINE))
+            assertFalse(repository.claimReminder(replacement.id, CommutePhase.DEADLINE))
+        }
+    }
+
+    @Test
+    fun migratesExistingVersionOneSessionAndHistoryWithFreshReminderState() {
+        runBlocking {
+            close()
+            val oldFile = context.getDatabasePath(databaseName)
+            check(oldFile.parentFile?.let { it.mkdirs() || it.isDirectory } == true)
+            SQLiteDatabase.openOrCreateDatabase(oldFile, null).use { v1 ->
+                v1.execSQL(
+                    """
+                    CREATE TABLE active_session (
+                        sessionId TEXT NOT NULL, startedAt TEXT NOT NULL, startedElapsedMillis INTEGER NOT NULL,
+                        bootCount INTEGER, zoneId TEXT NOT NULL, targetAt TEXT NOT NULL, leaveAt TEXT NOT NULL,
+                        prepAt TEXT, slot INTEGER NOT NULL PRIMARY KEY, settings_origin TEXT NOT NULL,
+                        settings_destination TEXT NOT NULL, settings_travelMode TEXT NOT NULL,
+                        settings_prepMinutes INTEGER NOT NULL, settings_travelEstimateMinutes INTEGER NOT NULL,
+                        settings_targetTime TEXT NOT NULL, settings_isMuted INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                v1.execSQL(
+                    """
+                    CREATE TABLE completed_trips (
+                        sessionId TEXT NOT NULL, arrivedAt TEXT NOT NULL, actualMillis INTEGER NOT NULL,
+                        estimatedMinutes INTEGER NOT NULL, onTime INTEGER NOT NULL,
+                        sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                v1.execSQL("CREATE UNIQUE INDEX index_completed_trips_sessionId ON completed_trips (sessionId)")
+                v1.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+                v1.execSQL("INSERT INTO room_master_table VALUES (42, '7e024123c259b6cfe561975f91f03d4f')")
+                v1.execSQL(
+                    """
+                    INSERT INTO active_session VALUES (
+                        'old-session', '2026-11-25T00:00:00Z', 1000, 4, 'Asia/Ho_Chi_Minh',
+                        '2026-11-25T01:30:00Z', '2026-11-25T01:05:00Z', '2026-11-25T00:50:00Z',
+                        1, 'Home', 'Work', 'MOTORCYCLE', 15, 25, '08:30', 0
+                    )
+                    """.trimIndent(),
+                )
+                v1.execSQL(
+                    "INSERT INTO completed_trips VALUES ('old-trip', '2026-11-24T01:30:00Z', 10000, 25, 1, 1)",
+                )
+                v1.version = 1
+            }
+            reopen()
+
+            val session = requireNotNull(repository.currentSession())
+            assertEquals("old-session", session.id)
+            assertEquals("Home", session.settings.origin)
+            assertEquals("old-trip", repository.history.first().recent.single().sessionId)
+            assertEquals(ReminderState(session.id, null, false), repository.reminderState(session.id))
+            assertTrue(repository.claimReminder(session.id, CommutePhase.LEAVE))
         }
     }
 

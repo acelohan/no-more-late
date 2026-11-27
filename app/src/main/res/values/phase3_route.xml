@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_locations_vehicle">Locations &amp; vehicle</string>
+    <string name="route_home">Starting point (Home)</string>
+    <string name="route_work">Destination (Work)</string>
+    <string name="route_vehicle">Commute vehicle</string>
+    <string name="route_motorcycle">Motorcycle</string>
+    <string name="route_car">Car</string>
+    <string name="route_open_maps">Open Google Maps</string>
+    <string name="route_maps_missing_address">Enter both Home and Work addresses to open directions.</string>
+    <string name="route_maps_address_too_long">Shorten your Home or Work address, then try again.</string>
+    <string name="route_maps_no_handler">Install Google Maps or a web browser to open directions.</string>
+    <string name="route_time_estimates">Time estimates</string>
+    <string name="route_prep_minutes">Prep (min)</string>
+    <string name="route_travel_minutes">Travel (min)</string>
+    <string name="route_invalid_prep">Enter 0–180 minutes.</string>
+    <string name="route_invalid_travel">Enter 1–300 minutes.</string>
+    <string name="route_estimate_note">Enter your own travel estimate. Saved changes apply to your next commute.</string>
+    <string name="route_save">Save route</string>
+    <string name="route_alarm_test">Alarm test</string>
+    <string name="route_demo">10-second test</string>
+    <string name="route_preview_sound">Preview sound</string>
+    <string name="route_active_demo_note">Finish or reset your commute to run the test.</string>
+</resources>

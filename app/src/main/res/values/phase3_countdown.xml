@@ -1,0 +1,34 @@
+<resources>
+    <string name="p3_muted">Sound: Off</string>
+    <string name="p3_unmuted">Sound: On</string>
+    <string name="p3_streak">On-time streak: %1$d</string>
+    <string name="p3_best">Best: %1$d</string>
+    <string name="p3_deadline">Arrival deadline</string>
+    <string name="p3_reset">Reset</string>
+    <string name="p3_start">Start</string>
+    <string name="p3_arrive">I’m here!</string>
+    <string name="p3_ready">Ready to start</string>
+    <string name="p3_counting">Counting down</string>
+    <string name="p3_time_up">Time’s up!</string>
+    <string name="p3_target">Arrive by %1$s</string>
+    <string name="p3_target_tomorrow">By %1$s tomorrow</string>
+    <string name="p3_set_and_start">Set a time and press Start</string>
+    <string name="p3_prep">Get ready</string>
+    <string name="p3_leave">Leave home</string>
+    <string name="p3_getting_ready">Time to get ready!</string>
+    <string name="p3_getting_ready_detail">Plan to leave at %1$s.</string>
+    <string name="p3_leaving">Time to leave!</string>
+    <string name="p3_leave_detail">Leave now to stay on schedule.</string>
+    <string name="p3_deadline_passed">Your arrival deadline has passed.</string>
+    <string name="p3_waiting">Waiting for the next milestone.</string>
+    <string name="p3_estimate_hint">Based on your prep and travel estimates.</string>
+    <string name="p3_got_it">Got it</string>
+    <string name="p3_stop_alarm">Stop alarm</string>
+    <string name="p3_arrived_on_time">You arrived on time!</string>
+    <string name="p3_arrived_late">You arrived after the deadline.</string>
+    <string name="p3_demo">10-second test</string>
+    <string name="p3_demo_done">Test complete</string>
+    <string name="p3_demo_detail">No trip was saved.</string>
+    <string name="p3_done">Done</string>
+    <string name="p3_save_error">Could not save your change. Try again.</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.acelohan.nomorelate.data.local
 
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -30,6 +32,8 @@ data class ActiveSessionRow(
     val prepAt: String?,
     @Embedded(prefix = "settings_") val settings: SessionSettings,
     @PrimaryKey val slot: Int = 1,
+    @ColumnInfo(defaultValue = "0") val lastReminderRank: Int = 0,
+    @ColumnInfo(defaultValue = "0") val deadlineSilenced: Boolean = false,
 ) {
     fun toDomain() = CommuteSession(
         id = sessionId,
@@ -124,6 +128,18 @@ interface CommuteDao {
     @Query("DELETE FROM active_session WHERE slot = 1 AND sessionId = :sessionId")
     suspend fun deleteActive(sessionId: String): Int
 
+    @Query(
+        """
+        UPDATE active_session SET lastReminderRank = :rank
+        WHERE slot = 1 AND sessionId = :sessionId AND lastReminderRank < :rank
+          AND (:isDeadline = 0 OR deadlineSilenced = 0)
+        """,
+    )
+    suspend fun claimReminder(sessionId: String, rank: Int, isDeadline: Boolean): Int
+
+    @Query("UPDATE active_session SET deadlineSilenced = 1 WHERE slot = 1 AND sessionId = :sessionId")
+    suspend fun silenceDeadline(sessionId: String): Int
+
     @Insert
     suspend fun insertTrip(row: CompletedTripRow)
 
@@ -137,7 +153,11 @@ interface CommuteDao {
     suspend fun clearHistory()
 }
 
-@Database(entities = [ActiveSessionRow::class, CompletedTripRow::class], version = 1)
+@Database(
+    entities = [ActiveSessionRow::class, CompletedTripRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class CommuteDatabase : RoomDatabase() {
     abstract fun commuteDao(): CommuteDao
 }

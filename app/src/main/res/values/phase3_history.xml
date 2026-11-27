@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_heading">Commute history</string>
+    <string name="history_counts">%1$d total · %2$d on time</string>
+    <string name="history_empty">No trips saved yet.</string>
+    <string name="history_on_time">On time</string>
+    <string name="history_late">Late</string>
+    <string name="history_duration">Since start: %1$.1f min · Estimate: %2$d min</string>
+    <string name="history_under_estimate">%1$.1f min under estimate</string>
+    <string name="history_close_to_estimate">Close to estimate</string>
+    <string name="history_over_estimate">%1$.1f min over estimate</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_question">Clear commute history?</string>
+    <string name="history_clear_explanation">This deletes all saved trips and resets your streaks.</string>
+    <string name="history_delete_all">Delete all trips</string>
+    <string name="history_cancel">Cancel</string>
+</resources>

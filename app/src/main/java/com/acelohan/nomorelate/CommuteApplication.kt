@@ -9,11 +9,13 @@ import com.acelohan.nomorelate.data.CommuteRepository
 import com.acelohan.nomorelate.data.local.CommuteDatabase
 import com.acelohan.nomorelate.data.settings.CommuteSettingsStore
 import com.acelohan.nomorelate.domain.ClockReading
+import com.acelohan.nomorelate.platform.alarm.AlarmCoordinator
 import java.time.Instant
 import java.time.ZoneId
 
 class CommuteApplication : Application() {
     private val commutePreferences by preferencesDataStore(name = "commute_settings")
+    val alarms by lazy { AlarmCoordinator(this, commuteRepository) }
 
     val commuteRepository by lazy {
         val database = Room.databaseBuilder(this, CommuteDatabase::class.java, "commutes.db").build()

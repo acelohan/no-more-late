@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="p4_prep_channel">Get ready reminder</string>
+    <string name="p4_leave_channel">Leave home reminder</string>
+    <string name="p4_deadline_channel">Arrival deadline alarm</string>
+    <string name="p4_quiet_channel">Silent commute reminders</string>
+    <string name="p4_prep_title">Time to get ready</string>
+    <string name="p4_prep_detail">Your commute preparation window has started.</string>
+    <string name="p4_leave_title">Time to leave home</string>
+    <string name="p4_leave_detail">Leave now to stay on schedule.</string>
+    <string name="p4_deadline_title">Arrival deadline reached</string>
+    <string name="p4_deadline_detail">Open Commute Anti-Late to record your arrival.</string>
+    <string name="p4_stop_alarm">Stop alarm</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="reminder_foreground_only">In-app reminders only · Set up background alerts</string>
+    <string name="reminder_access_title">Background alerts</string>
+    <string name="reminder_notifications_reason">Allow notifications to see commute reminders and stop the deadline alarm from the lock screen.</string>
+    <string name="reminder_exact_reason">Allow alarms and reminders so your commute alerts can run at the scheduled times when the app is closed or the screen is locked.</string>
+    <string name="reminder_access_continue">Continue</string>
+    <string name="reminder_access_later">Not now</string>
+    <string name="reminder_settings_unavailable">Android could not open these settings. Look for this app in the system settings.</string>
+</resources>
