@@ -9,13 +9,53 @@ The Android app has three working tabs: **Countdown**, **Route**, and **History*
 
 ## Build and run
 
-Use JDK 17 and install Android SDK Platform 36. Set `ANDROID_HOME` to the SDK directory or let Android Studio create a local `local.properties` file. The minimum supported Android version is Android 8.0 (API 26).
+Use JDK 17 and install Android SDK Platform 36 with Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK directory or let Android Studio create a local `local.properties` file. The minimum supported Android version is Android 8.0 (API 26). Commands below use the macOS/Linux wrapper; on Windows use `.\gradlew.bat`.
 
-- **Windows:** run `.\gradlew.bat :app:assembleDebug`.
-- **macOS/Linux:** run `sh ./gradlew :app:assembleDebug`.
-- **Install on a running emulator:** use `:app:installDebug` with the same wrapper, then open **Commute Anti-Late**.
+| Task | Command |
+| --- | --- |
+| Debug APK | `sh ./gradlew :app:assembleDebug` |
+| Release AAB | `sh ./gradlew :app:bundleRelease` |
+| Unit tests | `sh ./gradlew :app:testDebugUnitTest` |
+| Android Lint | `sh ./gradlew :app:lintDebug` |
+| Instrumented tests | `sh ./gradlew :app:connectedDebugAndroidTest` |
+| Install debug build | `sh ./gradlew :app:installDebug` |
 
-The debug APK is built at `app/build/outputs/apk/debug/app-debug.apk`.
+Build artifacts:
+
+| Artifact | Path | Signing |
+| --- | --- | --- |
+| Debug APK | `app/build/outputs/apk/debug/app-debug.apk` | Signed with the local Android debug key |
+| Release AAB | `app/build/outputs/bundle/release/app-release.aab` | **Unsigned** — no release signing configuration is committed |
+
+### Signing status
+
+The debug APK is signed automatically by the Android Gradle Plugin with `~/.android/debug.keystore`. That key is for local testing only; it must not be used for a Play upload.
+
+The release AAB is intentionally unsigned because this repository has no `signingConfigs` entry. Before distributing it, configure a release or upload key outside the repository (for example through `local.properties` or environment variables) and keep the keystore, passwords, and `*.jks`/`*.keystore` files out of Git. APKs, AABs, and `dist/` are ignored as well.
+
+Verify the artifacts locally:
+
+```sh
+# Debug APK: signature schemes and signer certificate
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs \
+  app/build/outputs/apk/debug/app-debug.apk
+
+# Release AAB: expected to report "jar is unsigned"
+jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+
+# Release AAB: structure and manifest validation
+java -jar bundletool.jar validate --bundle=app/build/outputs/bundle/release/app-release.aab
+java -jar bundletool.jar dump manifest --bundle=app/build/outputs/bundle/release/app-release.aab
+```
+
+Install the debug APK on a running emulator or device:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.acelohan.nomorelate/.MainActivity
+```
+
+An unsigned AAB cannot be installed directly; use Google Play internal testing or sign a generated APK set with a release key.
 
 The app uses Kotlin and Jetpack Compose Material 3, Preferences DataStore for settings, and Room for the current session and trip history. Motorcycle directions depend on Google Maps availability in the region.
 
@@ -29,6 +69,38 @@ With access enabled, Android schedules individual prep, leave, and arrival-deadl
 
 The 10-second test and sound preview stay in the app and do not create trips.
 
-Run `:app:testDebugUnitTest` and `:app:lintDebug` with the Gradle wrapper. With an emulator or device connected, run `:app:connectedDebugAndroidTest` for the persistence and Maps intent tests.
+## Verification
 
-For a lock-screen smoke test, grant both background alert permissions, set prep and travel to one minute each, and choose a deadline three to four minutes ahead. Start the commute and lock the device. Check that both one-shot reminders and the repeating deadline alarm arrive, then use **Stop alarm** on the notification. Reopen the app and confirm that the commute is still active. Repeat with a reboot before the first milestone and with each permission disabled to check restoration and the foreground-only fallback.
+Automated checks:
+
+- `:app:testDebugUnitTest` — `CommuteRulesTest`, 8 tests.
+- `:app:connectedDebugAndroidTest` — 8 persistence and Maps-intent tests on an API 36 emulator.
+- `:app:lintDebug` — 0 errors; warnings are dependency updates, unused raw sounds, a missing launcher icon, and KTX suggestions.
+
+Manual smoke test on an API 36 emulator (route saving, start, arrival, history, persistence):
+
+1. Open **Route**, enter a starting point and destination, set prep and travel minutes, and tap **Save route**.
+2. Return to **Countdown** and confirm the get-ready and leave times reflect the new estimates.
+3. Tap **Start**, then **I’m here!**. Confirm the on-time streak increments.
+4. Open **History** and confirm the trip appears with its outcome and estimate comparison.
+5. Force-stop and reopen the app. Confirm the saved route and History survive.
+
+### Background alert verification
+
+Verified on the API 36 emulator with the screen off: the get-ready and leave reminders arrived at their exact times, the deadline notification started the repeating alarm foreground service, and **Stop alarm** stopped the service and cleared the notification while the commute stayed active.
+
+A physical-device pass on a vivo V2338A (Android 16, wireless adb) exposed an OEM restriction. With notifications granted, exact alarms allowed, and the device forced into deep idle, all three `setAlarmClock` alarms fired on time (`device_idle_wake_from_idle` at each milestone), but the system deferred the app's manifest broadcasts while the process was cached-frozen (`Pending broadcast ... mBroadcastConsumerDeferApply`). Nothing was posted until the app unfroze; one run delivered 84 s after the deadline. Audible playback and the notification **Stop alarm** action were therefore not confirmed on hardware.
+
+On the stock API 36 emulator, `force-idle deep` stayed at `INACTIVE` while the three alarms were pending and entered `IDLE` immediately after **Reset** removed them (`min_time_to_alarm` is 1 hour there). That is the intended alarm-clock exemption, but it means deep Doze cannot be held during a live countdown.
+
+Two checks remain pending:
+
+- **Audible playback.** A headless emulator has no audio output; notification alerts and the active `MediaPlayer`/AudioFlinger track were observed, but audibility cannot be judged there.
+- **Deep-Doze notification delivery on hardware.** The emulator delivered all three reminders with the screen off. The vivo above proves the alarms fire from deep idle but defers delivery while the app is frozen; retest after exempting the app from the OEM's background/freeze management.
+
+Reproduce on a physical device:
+
+1. Enable notifications and **Alarms & reminders**, set prep and travel to 1 minute, and choose a deadline three to four minutes ahead.
+2. Start the commute, lock the screen, and confirm audible get-ready and leave reminders plus the repeating deadline alarm. Tap **Stop alarm** and confirm the commute is still active.
+3. With the screen off, run `adb shell dumpsys battery unplug` and `adb shell dumpsys deviceidle force-idle deep`, then check `adb shell dumpsys deviceidle get deep`. If Android stays out of IDLE because of a pending alarm clock, record that state and verify the alarms still arrive.
+4. Reboot before the first milestone and confirm the reminders are restored; repeat with each permission disabled to check the foreground-only fallback.

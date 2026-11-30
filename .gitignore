@@ -5,3 +5,14 @@
 build/
 local.properties
 *.iml
+
+# Build artifacts and release output
+*.apk
+*.aab
+*.apks
+dist/
+
+# Signing material and local tooling
+*.jks
+*.keystore
+signing/
