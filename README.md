@@ -89,13 +89,15 @@ Manual smoke test on an API 36 emulator (route saving, start, arrival, history, 
 
 Verified on the API 36 emulator with the screen off: the get-ready and leave reminders arrived at their exact times, the deadline notification started the repeating alarm foreground service, and **Stop alarm** stopped the service and cleared the notification while the commute stayed active.
 
+Re-verified on the API 36 emulator with build-tools 36.0.0: `apksigner verify` confirms the debug APK is v2-signed with the local Android debug key, and the unsigned release AAB passes `bundletool.jar validate`. With notifications granted through the in-app setup flow and exact alarms allowed, a screen-off run delivered the deadline milestone 16 ms after its target: logcat shows `Reminder DEADLINE: delivered 16ms after its milestone` followed by `Deadline audio started`, the `DeadlineAlarmService` runs as a foreground service (id 401, `commute_deadline` channel), and AudioFlinger holds an active `com.acelohan.nomorelate` mixer track rendering frames. Tapping **Stop alarm** stops the service and leaves zero active audio tracks while the commute stays open. A headless emulator still has no audio output, so loudness can only be judged by ear on hardware.
+
 A physical-device pass on a vivo V2338A (Android 16, wireless adb) exposed an OEM restriction. With notifications granted, exact alarms allowed, and the device forced into deep idle, all three `setAlarmClock` alarms fired on time (`device_idle_wake_from_idle` at each milestone), but the system deferred the app's manifest broadcasts while the process was cached-frozen (`Pending broadcast ... mBroadcastConsumerDeferApply`). Nothing was posted until the app unfroze; one run delivered 84 s after the deadline. Audible playback and the notification **Stop alarm** action were therefore not confirmed on hardware.
 
 On the stock API 36 emulator, `force-idle deep` stayed at `INACTIVE` while the three alarms were pending and entered `IDLE` immediately after **Reset** removed them (`min_time_to_alarm` is 1 hour there). That is the intended alarm-clock exemption, but it means deep Doze cannot be held during a live countdown.
 
 Two checks remain pending:
 
-- **Audible playback.** A headless emulator has no audio output; notification alerts and the active `MediaPlayer`/AudioFlinger track were observed, but audibility cannot be judged there.
+- **Audible playback by ear.** The full pipeline is proven on the emulator (foreground service, AudioFlinger track rendering frames, notification posted, **Stop alarm** stops audio but keeps the commute). What remains is listening to the actual loudness on hardware.
 - **Deep-Doze notification delivery on hardware.** The emulator delivered all three reminders with the screen off. The vivo above proves the alarms fire from deep idle but defers delivery while the app is frozen; retest after exempting the app from the OEM's background/freeze management.
 
 Reproduce on a physical device:
