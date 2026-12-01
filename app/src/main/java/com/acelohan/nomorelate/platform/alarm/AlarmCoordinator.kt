@@ -18,7 +18,10 @@ import com.acelohan.nomorelate.R
 import com.acelohan.nomorelate.data.CommuteRepository
 import com.acelohan.nomorelate.domain.CommutePhase
 import com.acelohan.nomorelate.domain.CommuteRules
+import com.acelohan.nomorelate.domain.CommuteSession
 import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +33,7 @@ data class AlarmAccess(val exact: Boolean, val notifications: Boolean) {
 class AlarmCoordinator(
     private val context: Context,
     private val repository: CommuteRepository,
+    private val nowProvider: () -> Instant = { Instant.now() },
 ) {
     private val manager = context.getSystemService(AlarmManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
@@ -52,7 +56,8 @@ class AlarmCoordinator(
     suspend fun reconcile() = lock.withLock {
         val session = repository.currentSession()
         val knownSessionId = registration.getString(KEY_SESSION, null)
-        val allowed = access().ready
+        val access = access()
+        val allowed = access.ready
         if (knownSessionId != null && (knownSessionId != session?.id || !allowed)) {
             cancel(knownSessionId)
             notifications.cancel(MILESTONE_NOTICE)
@@ -62,6 +67,11 @@ class AlarmCoordinator(
             repository.reminderState(session.id)?.deadlineSilenced == true
         ) {
             context.stopService(Intent(context, DeadlineAlarmService::class.java))
+        }
+        if (session == null || !access.notifications) {
+            notifications.cancel(LIVE_COUNTDOWN)
+        } else {
+            postLiveCountdown(session, nowProvider())
         }
         if (session == null || !allowed) return@withLock
 
@@ -148,13 +158,20 @@ class AlarmCoordinator(
         Log.i(TAG, "Reminder ${current.name}: delivered ${now - due}ms after its milestone")
         try {
             when (current) {
-                CommutePhase.GET_READY -> postMilestone(
-                    if (muted) QUIET_CHANNEL else PREP_CHANNEL, R.string.p4_prep_title, R.string.p4_prep_detail,
-                )
-                CommutePhase.LEAVE -> postMilestone(
-                    if (muted) QUIET_CHANNEL else LEAVE_CHANNEL, R.string.p4_leave_title, R.string.p4_leave_detail,
-                )
+                CommutePhase.GET_READY -> {
+                    postMilestone(
+                        if (muted) QUIET_CHANNEL else PREP_CHANNEL, R.string.p4_prep_title, R.string.p4_prep_detail,
+                    )
+                    postLiveCountdown(session, Instant.now())
+                }
+                CommutePhase.LEAVE -> {
+                    postMilestone(
+                        if (muted) QUIET_CHANNEL else LEAVE_CHANNEL, R.string.p4_leave_title, R.string.p4_leave_detail,
+                    )
+                    postLiveCountdown(session, Instant.now())
+                }
                 CommutePhase.DEADLINE -> {
+                    notifications.cancel(LIVE_COUNTDOWN)
                     if (muted) {
                         postMilestone(QUIET_CHANNEL, R.string.p4_deadline_title, R.string.p4_deadline_detail)
                     } else {
@@ -179,6 +196,67 @@ class AlarmCoordinator(
         } catch (error: SecurityException) {
             Log.w(TAG, "Could not post reminder", error)
         }
+    }
+
+    /** Post or refresh the ongoing live countdown, or clear it past the deadline. */
+    private fun postLiveCountdown(session: CommuteSession, now: Instant) {
+        val target = CommuteRules.liveTarget(session, now)
+        if (target == null || !target.second.isAfter(now)) {
+            notifications.cancel(LIVE_COUNTDOWN)
+            return
+        }
+        val (phase, at) = target
+        val title = when (phase) {
+            CommutePhase.GET_READY -> R.string.p4_prep_title
+            CommutePhase.LEAVE -> R.string.p4_leave_title
+            else -> R.string.p3_deadline
+        }
+        val arrive = PendingIntent.getBroadcast(
+            context, 0,
+            pointer(MilestoneReceiver::class.java, ACTION_ARRIVE, session.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val reset = PendingIntent.getBroadcast(
+            context, 0,
+            pointer(MilestoneReceiver::class.java, ACTION_RESET, session.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val time = at.atZone(session.zoneId).format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH))
+        try {
+            notifications.notify(
+                LIVE_COUNTDOWN,
+                Notification.Builder(context, LIVE_CHANNEL)
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setContentTitle(context.getString(title))
+                    .setContentText(time)
+                    .setContentIntent(openApp())
+                    .setCategory(Notification.CATEGORY_STATUS)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(true)
+                    .setWhen(at.toEpochMilli())
+                    .setShowWhen(true)
+                    .addAction(Notification.Action.Builder(null, context.getString(R.string.p3_arrive), arrive).build())
+                    .addAction(Notification.Action.Builder(null, context.getString(R.string.p3_reset), reset).build())
+                    .build(),
+            )
+        } catch (error: SecurityException) {
+            Log.w(TAG, "Could not post live countdown", error)
+        }
+    }
+
+    /** Record arrival from the live notification action. Stale ids are ignored. */
+    suspend fun arriveNow(sessionId: String) {
+        lock.withLock { repository.arrive(sessionId) }
+        reconcile()
+    }
+
+    /** End the commute from the live notification action without saving a trip. */
+    suspend fun resetNow(sessionId: String) {
+        lock.withLock { repository.reset(sessionId) }
+        reconcile()
     }
 
     private fun baseNotice(channel: String, title: Int, detail: Int) =
@@ -222,19 +300,21 @@ class AlarmCoordinator(
         )
 
     private fun ensureChannels() {
-        if (notifications.getNotificationChannel(DEADLINE_CHANNEL) != null) return
         fun channel(id: String, name: Int, importance: Int, sound: String? = null) =
             NotificationChannel(id, context.getString(name), importance).apply {
                 // Use a resource name so retained Android channels survive APK resource ID changes.
                 val uri = sound?.let { Uri.parse("android.resource://${context.packageName}/raw/$it") }
                 setSound(uri, alarmAudio)
             }
-        notifications.createNotificationChannels(listOf(
+        val wanted = listOf(
             channel(PREP_CHANNEL, R.string.p4_prep_channel, NotificationManager.IMPORTANCE_DEFAULT, "commute_prep"),
             channel(LEAVE_CHANNEL, R.string.p4_leave_channel, NotificationManager.IMPORTANCE_HIGH, "commute_leave"),
             channel(DEADLINE_CHANNEL, R.string.p4_deadline_channel, NotificationManager.IMPORTANCE_HIGH),
             channel(QUIET_CHANNEL, R.string.p4_quiet_channel, NotificationManager.IMPORTANCE_LOW),
-        ))
+            channel(LIVE_CHANNEL, R.string.p4_live_channel, NotificationManager.IMPORTANCE_LOW),
+        )
+        val missing = wanted.filter { notifications.getNotificationChannel(it.id) == null }
+        if (missing.isNotEmpty()) notifications.createNotificationChannels(missing)
     }
 
     companion object {
@@ -242,7 +322,10 @@ class AlarmCoordinator(
         internal const val ACTION_MILESTONE = "com.acelohan.nomorelate.action.MILESTONE"
         internal const val ACTION_STOP = "com.acelohan.nomorelate.action.STOP_DEADLINE"
         internal const val ACTION_PLAY = "com.acelohan.nomorelate.action.PLAY_DEADLINE"
+        internal const val ACTION_ARRIVE = "com.acelohan.nomorelate.action.ARRIVE"
+        internal const val ACTION_RESET = "com.acelohan.nomorelate.action.RESET_SESSION"
         internal const val DEADLINE_NOTICE = 401
+        internal const val LIVE_COUNTDOWN = 402
         internal val alarmAudio: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -255,5 +338,6 @@ class AlarmCoordinator(
         private const val LEAVE_CHANNEL = "commute_leave"
         private const val DEADLINE_CHANNEL = "commute_deadline"
         private const val QUIET_CHANNEL = "commute_quiet"
+        private const val LIVE_CHANNEL = "commute_live"
     }
 }

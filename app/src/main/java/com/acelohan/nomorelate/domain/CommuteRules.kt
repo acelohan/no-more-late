@@ -105,6 +105,22 @@ object CommuteRules {
         else -> CommutePhase.BEFORE_PREP
     }
 
+    /**
+     * The milestone the live countdown notification counts toward, or null once the
+     * deadline is reached (the deadline alarm flow takes over from there).
+     */
+    fun liveTarget(session: CommuteSession, now: Instant): Pair<CommutePhase, Instant>? =
+        when (phase(session, now)) {
+            CommutePhase.BEFORE_PREP -> if (session.prepAt != null) {
+                CommutePhase.GET_READY to session.prepAt
+            } else {
+                CommutePhase.LEAVE to session.leaveAt
+            }
+            CommutePhase.GET_READY -> CommutePhase.LEAVE to session.leaveAt
+            CommutePhase.LEAVE -> CommutePhase.DEADLINE to session.targetAt
+            CommutePhase.DEADLINE -> null
+        }
+
     fun complete(session: CommuteSession, reading: ClockReading): CompletedTrip {
         val sameBoot = session.bootCount != null && session.bootCount == reading.bootCount &&
             reading.elapsedMillis >= session.startedElapsedMillis

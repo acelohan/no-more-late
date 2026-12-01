@@ -94,6 +94,34 @@ class CommuteRulesTest {
         assertEquals(HistoryStats(2, 1, 0, 1), CommuteRules.historyStats(listOf(false, true)))
     }
 
+    @Test
+    fun liveCountdownTargetsPrepThenLeaveThenDeadline() {
+        val session = startAt("2026-11-25T00:00:00Z")
+        assertEquals(
+            CommutePhase.GET_READY to Instant.parse("2026-11-25T00:50:00Z"),
+            CommuteRules.liveTarget(session, Instant.parse("2026-11-25T00:00:00Z")),
+        )
+        assertEquals(
+            CommutePhase.LEAVE to Instant.parse("2026-11-25T01:05:00Z"),
+            CommuteRules.liveTarget(session, Instant.parse("2026-11-25T00:50:00Z")),
+        )
+        assertEquals(
+            CommutePhase.DEADLINE to Instant.parse("2026-11-25T01:30:00Z"),
+            CommuteRules.liveTarget(session, Instant.parse("2026-11-25T01:05:00Z")),
+        )
+        assertNull(CommuteRules.liveTarget(session, Instant.parse("2026-11-25T01:30:00Z")))
+    }
+
+    @Test
+    fun liveCountdownSkipsPrepWhenPrepIsZero() {
+        val session = startAt("2026-11-25T00:00:00Z", settings.copy(prepMinutes = 0))
+        assertNull(session.prepAt)
+        assertEquals(
+            CommutePhase.LEAVE to session.leaveAt,
+            CommuteRules.liveTarget(session, session.startedAt),
+        )
+    }
+
     private fun startAt(now: String, settings: CommuteSettings = this.settings) = CommuteRules.start(
         id = "session",
         settings = settings,

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="p4_prep_channel">Nhắc chuẩn bị</string>
+    <string name="p4_leave_channel">Nhắc rời nhà</string>
+    <string name="p4_deadline_channel">Chuông giờ phải đến</string>
+    <string name="p4_quiet_channel">Nhắc lặng khi đi đường</string>
+    <string name="p4_live_channel">Đếm ngược trực tiếp</string>
+    <string name="p4_prep_title">Đến giờ chuẩn bị</string>
+    <string name="p4_prep_detail">Đã tới lúc chuẩn bị cho chuyến đi.</string>
+    <string name="p4_leave_title">Đến giờ rời nhà</string>
+    <string name="p4_leave_detail">Đi ngay để kịp giờ.</string>
+    <string name="p4_deadline_title">Đã tới giờ phải đến</string>
+    <string name="p4_deadline_detail">Mở Commute Anti-Late để ghi nhận đã đến.</string>
+    <string name="p4_stop_alarm">Tắt chuông</string>
+</resources>

@@ -4,6 +4,7 @@
     <string name="p4_leave_channel">Leave home reminder</string>
     <string name="p4_deadline_channel">Arrival deadline alarm</string>
     <string name="p4_quiet_channel">Silent commute reminders</string>
+    <string name="p4_live_channel">Live countdown</string>
     <string name="p4_prep_title">Time to get ready</string>
     <string name="p4_prep_detail">Your commute preparation window has started.</string>
     <string name="p4_leave_title">Time to leave home</string>

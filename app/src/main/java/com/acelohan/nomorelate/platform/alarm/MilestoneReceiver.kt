@@ -30,6 +30,14 @@ class MilestoneReceiver : BroadcastReceiver() {
                 val session = intent.alarmSession(context, 1) ?: return
                 runAsync { coordinator.stopDeadline(session) }
             }
+            AlarmCoordinator.ACTION_ARRIVE -> {
+                val session = intent.alarmSession(context, 1) ?: return
+                runAsync { coordinator.arriveNow(session) }
+            }
+            AlarmCoordinator.ACTION_RESET -> {
+                val session = intent.alarmSession(context, 1) ?: return
+                runAsync { coordinator.resetNow(session) }
+            }
         }
     }
 }
