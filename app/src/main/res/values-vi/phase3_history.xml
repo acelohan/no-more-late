@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_heading">Lịch sử đi lại</string>
+    <string name="history_counts">%1$d chuyến · %2$d đúng giờ</string>
+    <string name="history_empty">Chưa lưu chuyến nào.</string>
+    <string name="history_on_time">Đúng giờ</string>
+    <string name="history_late">Trễ</string>
+    <string name="history_duration">Từ lúc bắt đầu: %1$.1f phút · Ước tính: %2$d phút</string>
+    <string name="history_under_estimate">Nhanh hơn ước tính %1$.1f phút</string>
+    <string name="history_close_to_estimate">Sát với ước tính</string>
+    <string name="history_over_estimate">Chậm hơn ước tính %1$.1f phút</string>
+    <string name="history_clear">Xóa lịch sử</string>
+    <string name="history_clear_question">Xóa lịch sử đi lại?</string>
+    <string name="history_clear_explanation">Thao tác này xóa mọi chuyến đã lưu và đặt lại chuỗi của bạn.</string>
+    <string name="history_delete_all">Xóa mọi chuyến</string>
+    <string name="history_cancel">Hủy</string>
+</resources>

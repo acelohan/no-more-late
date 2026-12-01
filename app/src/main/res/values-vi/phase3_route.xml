@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_locations_vehicle">Địa điểm &amp; phương tiện</string>
+    <string name="route_home">Điểm xuất phát (Nhà)</string>
+    <string name="route_work">Điểm đến (Cơ quan)</string>
+    <string name="route_vehicle">Phương tiện đi lại</string>
+    <string name="route_motorcycle">Xe máy</string>
+    <string name="route_car">Ô tô</string>
+    <string name="route_open_maps">Mở Google Maps</string>
+    <string name="route_maps_missing_address">Nhập cả địa chỉ Nhà và Cơ quan để xem chỉ đường.</string>
+    <string name="route_maps_address_too_long">Rút ngắn địa chỉ Nhà hoặc Cơ quan rồi thử lại.</string>
+    <string name="route_maps_no_handler">Cài Google Maps hoặc trình duyệt để xem chỉ đường.</string>
+    <string name="route_time_estimates">Ước tính thời gian</string>
+    <string name="route_prep_minutes">Chuẩn bị (phút)</string>
+    <string name="route_travel_minutes">Đi đường (phút)</string>
+    <string name="route_invalid_prep">Nhập 0–180 phút.</string>
+    <string name="route_invalid_travel">Nhập 1–300 phút.</string>
+    <string name="route_estimate_note">Nhập ước tính của bạn. Thay đổi đã lưu áp dụng cho chuyến sau.</string>
+    <string name="route_save">Lưu lộ trình</string>
+    <string name="route_alarm_test">Thử chuông</string>
+    <string name="route_demo">Thử 10 giây</string>
+    <string name="route_preview_sound">Nghe thử âm thanh</string>
+    <string name="route_active_demo_note">Kết thúc hoặc đặt lại chuyến đi để chạy thử.</string>
+</resources>

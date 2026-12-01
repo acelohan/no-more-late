@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +41,8 @@ private enum class CommuteTab(val label: Int) {
     Route(R.string.tab_route),
     History(R.string.tab_history),
 }
+
+private enum class CommuteFab { HIDDEN, START, ARRIVE }
 
 private data class DisplayClock(val wall: Instant, val elapsed: Long, val zone: ZoneId)
 private fun readDisplayClock() = DisplayClock(Instant.now(), SystemClock.elapsedRealtime(), ZoneId.systemDefault())
@@ -118,7 +123,32 @@ fun CommuteApp(model: CommuteViewModel) {
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbars) }) { insets ->
+    val countdownVisible = activeTab == CommuteTab.Countdown && state != null
+    val fabState = when {
+        !countdownVisible || demo != null || busy -> CommuteFab.HIDDEN
+        session != null -> CommuteFab.ARRIVE
+        else -> CommuteFab.START
+    }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbars) },
+        floatingActionButton = {
+            when (fabState) {
+                CommuteFab.HIDDEN -> Unit
+                CommuteFab.START -> FloatingActionButton(onClick = { model.start() }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.p3_start))
+                }
+                CommuteFab.ARRIVE -> ExtendedFloatingActionButton(
+                    onClick = {
+                        sound.stop()
+                        silentDeadline = true
+                        session?.let { model.arrive(it.id) }
+                    },
+                    icon = { Icon(Icons.Filled.Check, contentDescription = null) },
+                    text = { Text(stringResource(R.string.p3_arrive)) },
+                )
+            }
+        },
+    ) { insets ->
         Box(
             modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),
             contentAlignment = Alignment.TopCenter,
@@ -202,12 +232,6 @@ fun CommuteApp(model: CommuteViewModel) {
                                     deadlineStopped = deadlineStopped || muted,
                                     milestoneDismissed = dismissedMilestone == phase?.name,
                                     onDeadlineChange = { time -> model.editSettings { it.copy(targetTime = time) } },
-                                    onStart = { model.start() },
-                                    onArrive = {
-                                        sound.stop()
-                                        silentDeadline = true
-                                        session?.let { model.arrive(it.id) }
-                                    },
                                     onReset = {
                                         sound.stop()
                                         if (session != null) silentDeadline = true
@@ -223,6 +247,7 @@ fun CommuteApp(model: CommuteViewModel) {
                                         if (!alarmAccess.ready) ReminderAccessButton(alarmAccess, model::refreshAlarmAccess)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
+                                    fabVisible = fabState != CommuteFab.HIDDEN,
                                 )
                             }
                             CommuteTab.Route -> RouteScreen(

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="p3_muted">Tắt âm thanh</string>
+    <string name="p3_unmuted">Bật âm thanh</string>
+    <string name="p3_streak">Chuỗi đúng giờ: %1$d</string>
+    <string name="p3_best">Tốt nhất: %1$d</string>
+    <string name="p3_deadline">Giờ phải đến</string>
+    <string name="p3_reset">Đặt lại</string>
+    <string name="p3_start">Bắt đầu</string>
+    <string name="p3_arrive">Tôi đến rồi!</string>
+    <string name="p3_ready">Sẵn sàng bắt đầu</string>
+    <string name="p3_counting">Đang đếm ngược</string>
+    <string name="p3_time_up">Hết giờ!</string>
+    <string name="p3_target">Đến trước %1$s</string>
+    <string name="p3_target_tomorrow">Trước %1$s ngày mai</string>
+    <string name="p3_set_and_start">Chọn giờ rồi nhấn Bắt đầu</string>
+    <string name="p3_prep">Chuẩn bị</string>
+    <string name="p3_leave">Rời nhà</string>
+    <string name="p3_getting_ready">Đến giờ chuẩn bị!</string>
+    <string name="p3_getting_ready_detail">Dự định rời nhà lúc %1$s.</string>
+    <string name="p3_leaving">Đến giờ đi!</string>
+    <string name="p3_leave_detail">Đi ngay để kịp giờ.</string>
+    <string name="p3_deadline_passed">Đã quá giờ phải đến.</string>
+    <string name="p3_waiting">Đang chờ mốc tiếp theo.</string>
+    <string name="p3_estimate_hint">Dựa trên thời gian chuẩn bị và đi đường của bạn.</string>
+    <string name="p3_got_it">Đã rõ</string>
+    <string name="p3_stop_alarm">Tắt chuông</string>
+    <string name="p3_arrived_on_time">Bạn đã đến đúng giờ!</string>
+    <string name="p3_arrived_late">Bạn đã đến sau giờ quy định.</string>
+    <string name="p3_demo">Thử 10 giây</string>
+    <string name="p3_demo_done">Thử xong</string>
+    <string name="p3_demo_detail">Không lưu chuyến nào.</string>
+    <string name="p3_done">Xong</string>
+    <string name="p3_save_error">Không lưu được thay đổi. Thử lại.</string>
+</resources>

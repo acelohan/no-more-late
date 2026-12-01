@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Commute Anti-Late</string>
+    <string name="tab_countdown">Đếm ngược</string>
+    <string name="tab_route">Lộ trình</string>
+    <string name="tab_history">Lịch sử</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_foreground_only">Chỉ nhắc trong app · Bật nhắc nền</string>
+    <string name="reminder_access_title">Nhắc nền</string>
+    <string name="reminder_notifications_reason">Cho phép thông báo để xem nhắc nhở khi đi đường và tắt chuông giờ chót từ màn hình khóa.</string>
+    <string name="reminder_exact_reason">Cho phép đặt báo thức và nhắc nhở để cảnh báo chạy đúng giờ khi app đã đóng hoặc màn hình đã khóa.</string>
+    <string name="reminder_access_continue">Tiếp tục</string>
+    <string name="reminder_access_later">Để sau</string>
+    <string name="reminder_settings_unavailable">Android không mở được cài đặt này. Tìm app trong cài đặt hệ thống.</string>
+</resources>
