@@ -73,7 +73,7 @@ The 10-second test and sound preview stay in the app and do not create trips.
 
 Automated checks:
 
-- `:app:testDebugUnitTest` — `CommuteRulesTest`, 8 tests.
+- `:app:testDebugUnitTest` — `CommuteRulesTest`, 10 tests, and `StreakRulesTest`, 6 tests (daily streak, grace window, freeze).
 - `:app:connectedDebugAndroidTest` — 8 persistence and Maps-intent tests on an API 36 emulator.
 - `:app:lintDebug` — 0 errors; warnings are dependency updates, unused raw sounds, a missing launcher icon, and KTX suggestions.
 
@@ -106,3 +106,4 @@ Reproduce on a physical device:
 2. Start the commute, lock the screen, and confirm audible get-ready and leave reminders plus the repeating deadline alarm. Tap **Stop alarm** and confirm the commute is still active.
 3. With the screen off, run `adb shell dumpsys battery unplug` and `adb shell dumpsys deviceidle force-idle deep`, then check `adb shell dumpsys deviceidle get deep`. If Android stays out of IDLE because of a pending alarm clock, record that state and verify the alarms still arrive.
 4. Reboot before the first milestone and confirm the reminders are restored; repeat with each permission disabled to check the foreground-only fallback.
+
