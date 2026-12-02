@@ -38,6 +38,7 @@ fun CountdownScreen(
     schedule: CommuteSession,
     active: Boolean,
     stats: HistoryStats,
+    streak: StreakState?,
     now: Instant,
     busy: Boolean,
     arrival: CompletedTrip?,
@@ -45,6 +46,7 @@ fun CountdownScreen(
     deadlineStopped: Boolean,
     milestoneDismissed: Boolean,
     onDeadlineChange: (LocalTime) -> Unit,
+    onUseFreeze: () -> Unit,
     onReset: () -> Unit,
     onDismissMilestone: () -> Unit,
     onStopAlarm: () -> Unit,
@@ -77,6 +79,11 @@ fun CountdownScreen(
         modifier.verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        StreakCard(
+            streak = streak,
+            busy = busy,
+            onUseFreeze = onUseFreeze,
+        )
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
@@ -312,3 +319,4 @@ private fun durationLabel(millis: Long): String {
     val seconds = (millis + 999) / 1_000
     return String.format(Locale.ENGLISH, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
+

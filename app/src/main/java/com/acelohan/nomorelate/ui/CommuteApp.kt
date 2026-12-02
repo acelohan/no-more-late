@@ -225,6 +225,7 @@ fun CommuteApp(model: CommuteViewModel) {
                                     schedule = schedule,
                                     active = session != null,
                                     stats = state.history.stats,
+                                    streak = state.streak,
                                     now = clock.wall,
                                     busy = busy,
                                     arrival = arrival,
@@ -232,6 +233,9 @@ fun CommuteApp(model: CommuteViewModel) {
                                     deadlineStopped = deadlineStopped || muted,
                                     milestoneDismissed = dismissedMilestone == phase?.name,
                                     onDeadlineChange = { time -> model.editSettings { it.copy(targetTime = time) } },
+                                    onUseFreeze = {
+                                        model.useFreeze(clock.wall.atZone(clock.zone).toLocalDate())
+                                    },
                                     onReset = {
                                         sound.stop()
                                         if (session != null) silentDeadline = true
@@ -282,3 +286,4 @@ fun CommuteApp(model: CommuteViewModel) {
         }
     }
 }
+

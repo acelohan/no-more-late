@@ -9,6 +9,7 @@ import com.acelohan.nomorelate.domain.CommuteSession
 import com.acelohan.nomorelate.domain.CommutePhase
 import com.acelohan.nomorelate.domain.CommuteSettings
 import com.acelohan.nomorelate.domain.CompletedTrip
+import com.acelohan.nomorelate.domain.StreakState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import com.acelohan.nomorelate.platform.alarm.AlarmCoordinator
 
 data class CommuteContent(
+    val streak: StreakState?,
     val settings: CommuteSettings,
     val session: CommuteSession?,
     val history: CommuteHistory,
@@ -28,7 +30,7 @@ class CommuteViewModel(
     private val repository: CommuteRepository,
     private val alarms: AlarmCoordinator,
 ) : ViewModel() {
-    val content = combine(repository.settings, repository.activeSession, repository.history, ::CommuteContent)
+    val content = combine(repository.settings, repository.activeSession, repository.history, repository.streakState) { settings, session, history, streak -> CommuteContent(streak, settings, session, history) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val reminderState = repository.activeReminderState
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -99,6 +101,10 @@ class CommuteViewModel(
         }
     }
 
+    fun useFreeze(date: java.time.LocalDate) = write {
+        repository.streak.useFreeze(date)
+    }
+
     fun clearHistory() = write {
         repository.clearHistory()
         _arrival.value = null
@@ -140,3 +146,4 @@ class CommuteViewModel(
         const val DEMO_MILLIS = 10_000L
     }
 }
+

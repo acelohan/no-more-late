@@ -11,9 +11,12 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.acelohan.nomorelate.domain.CommuteSession
 import com.acelohan.nomorelate.domain.CommuteSettings
 import com.acelohan.nomorelate.domain.CompletedTrip
+import com.acelohan.nomorelate.domain.StreakDayStatus
 import com.acelohan.nomorelate.domain.TravelMode
 import java.time.Instant
 import java.time.LocalTime
@@ -153,11 +156,44 @@ interface CommuteDao {
     suspend fun clearHistory()
 }
 
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `streak_days` (" +
+                "`sequence` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`date` TEXT NOT NULL, " +
+                "`status` TEXT NOT NULL, " +
+                "`checkInAt` TEXT, " +
+                "`deadlineAt` TEXT NOT NULL, " +
+                "`zoneId` TEXT NOT NULL)"
+        )
+        database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_streak_days_date` ON `streak_days` (`date`)")
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `streak_freeze` (" +
+                "`id` INTEGER NOT NULL, " +
+                "`freezeCount` INTEGER NOT NULL, " +
+                "`lastAwardDate` TEXT, " +
+                "PRIMARY KEY(`id`))"
+        )
+    }
+}
 @Database(
-    entities = [ActiveSessionRow::class, CompletedTripRow::class],
-    version = 2,
+    entities = [ActiveSessionRow::class, CompletedTripRow::class, StreakDayRow::class, StreakFreezeRow::class],
+    version = 3,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class CommuteDatabase : RoomDatabase() {
     abstract fun commuteDao(): CommuteDao
+    abstract fun streakDao(): StreakDao
+    abstract fun streakFreezeDao(): StreakFreezeDao
 }
+
+
+
+
+
+
+
+
+
+

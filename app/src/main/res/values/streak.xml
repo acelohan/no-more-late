@@ -1,0 +1,20 @@
+<resources>
+    <string name="streak_current">Streak: %1$d days</string>
+    <string name="streak_best">Best: %1$d</string>
+    <string name="streak_tier_spark">Spark</string>
+    <string name="streak_tier_flame">Flame</string>
+    <string name="streak_tier_bonfire">Bonfire</string>
+    <string name="streak_tier_inferno">Inferno</string>
+    <string name="streak_freeze">Freeze available: %1$d</string>
+    <string name="streak_status_perfect">On time</string>
+    <string name="streak_status_grace">Grace</string>
+    <string name="streak_status_frozen">Frozen</string>
+    <string name="streak_status_missed">Missed</string>
+    <string name="streak_status_upcoming">Upcoming</string>
+    <string name="streak_message_perfect">Nice, the flame is still burning.</string>
+    <string name="streak_message_grace">Still kept the streak in grace time.</string>
+    <string name="streak_message_frozen">This day is protected by a freeze.</string>
+    <string name="streak_message_missed">The flame rests today. Start a new one tomorrow.</string>
+    <string name="streak_message_upcoming">Keep the flame alive.</string>
+    <string name="streak_use_freeze">Use freeze</string>
+</resources>

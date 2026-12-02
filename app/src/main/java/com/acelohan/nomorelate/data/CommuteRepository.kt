@@ -31,6 +31,8 @@ class CommuteRepository(
     private val clock: CommuteClock,
 ) {
     private val dao = database.commuteDao()
+    val streak = StreakRepository(database, settingsStore, clock)
+    val streakState = streak.observeStreak()
 
     val settings = settingsStore.settings
     val activeSession = dao.observeActive().map { it?.toDomain() }.distinctUntilChanged()
@@ -67,6 +69,7 @@ class CommuteRepository(
                 ?: return@withTransaction null
             CommuteRules.complete(session, reading).also {
                 dao.insertTrip(it.toRow())
+                streak.recordCheckIn(it.arrivedAt.atZone(session.zoneId), session.settings, session.zoneId)
                 dao.deleteActive(sessionId)
             }
         }
@@ -88,7 +91,11 @@ class CommuteRepository(
 
     suspend fun silenceDeadline(sessionId: String): Boolean = dao.silenceDeadline(sessionId) != 0
 
-    suspend fun clearHistory() = dao.clearHistory()
+    suspend fun clearHistory() = database.withTransaction {
+        dao.clearHistory()
+        database.streakDao().clear()
+        database.streakFreezeDao().clearAll()
+    }
 }
 
 // Persisted values must remain stable even if CommutePhase is reordered.
@@ -104,3 +111,7 @@ private fun ActiveSessionRow.reminderState(): ReminderState = ReminderState(
     lastPhase = CommutePhase.entries.firstOrNull { lastReminderRank > 0 && it.reminderRank == lastReminderRank },
     deadlineSilenced = deadlineSilenced,
 )
+
+
+
+

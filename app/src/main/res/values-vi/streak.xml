@@ -1,0 +1,20 @@
+<resources>
+    <string name="streak_current">Chuỗi lửa: %1$d ngày</string>
+    <string name="streak_best">Tốt nhất: %1$d</string>
+    <string name="streak_tier_spark">Lửa nhỏ</string>
+    <string name="streak_tier_flame">Lửa vừa</string>
+    <string name="streak_tier_bonfire">Lửa trại</string>
+    <string name="streak_tier_inferno">Lửa rừng</string>
+    <string name="streak_freeze">Freeze còn lại: %1$d</string>
+    <string name="streak_status_perfect">Đúng giờ</string>
+    <string name="streak_status_grace">Grace</string>
+    <string name="streak_status_frozen">Freeze</string>
+    <string name="streak_status_missed">Lỡ</string>
+    <string name="streak_status_upcoming">Chưa tới</string>
+    <string name="streak_message_perfect">Tuyệt, lửa vẫn đang cháy.</string>
+    <string name="streak_message_grace">Vẫn giữ được chuỗi trong grace.</string>
+    <string name="streak_message_frozen">Hôm nay được Freeze bảo vệ.</string>
+    <string name="streak_message_missed">Lửa hôm nay nghỉ một chút. Mai đốt lại nhé.</string>
+    <string name="streak_message_upcoming">Giữ lửa không tắt nhé.</string>
+    <string name="streak_use_freeze">Dùng Freeze</string>
+</resources>
