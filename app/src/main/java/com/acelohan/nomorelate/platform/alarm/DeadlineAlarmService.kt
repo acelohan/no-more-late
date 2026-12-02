@@ -6,8 +6,12 @@ import android.content.pm.ServiceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.acelohan.nomorelate.CommuteApplication
@@ -58,6 +62,7 @@ class DeadlineAlarmService : Service() {
 
         playback?.cancel()
         releaseAudio()
+        releaseVibration()
         playback = scope.launch {
             try {
                 val repository = app.commuteRepository
@@ -89,6 +94,31 @@ class DeadlineAlarmService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun vibrator(): Vibrator? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
+        }
+
+    private fun startVibration() {
+        val motor = vibrator() ?: return
+        if (!motor.hasVibrator()) return
+        try {
+            motor.vibrate(VibrationEffect.createWaveform(ReminderHaptics.DEADLINE_PATTERN, ReminderHaptics.DEADLINE_REPEAT_INDEX))
+        } catch (error: SecurityException) {
+            Log.w(TAG, "No permission to vibrate for deadline alarm", error)
+        }
+    }
+
+    private fun releaseVibration() {
+        try {
+            vibrator()?.cancel()
+        } catch (error: SecurityException) {
+            Log.w(TAG, "No permission to stop deadline vibration", error)
+        }
+    }
+
     private fun startAudio(): Boolean {
         val attributes = AlarmCoordinator.alarmAudio
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -113,6 +143,7 @@ class DeadlineAlarmService : Service() {
             true
         }
         media.start()
+        startVibration()
         Log.i(TAG, "Deadline audio started at ${System.currentTimeMillis()}")
         return true
     }
@@ -127,6 +158,7 @@ class DeadlineAlarmService : Service() {
     override fun onDestroy() {
         scope.cancel()
         releaseAudio()
+        releaseVibration()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

@@ -36,9 +36,9 @@ Help people who commute by motorcycle or car get ready, leave home, and arrive a
 - leaveTime = targetTime minus the travel estimate.
 - prepTime = leaveTime minus prep time.
 - Save the resolved timestamps and a snapshot of the estimates at Start. New settings apply to the next session.
-- At prepTime, show the prep banner and play a gentle one-shot reminder. Skip this milestone when prep time is zero.
-- At leaveTime, show the leave banner and play a more urgent one-shot reminder. If the session starts late or an alarm is delivered late, surface only the current phase.
-- At targetTime, sound the alarm repeatedly until the user chooses **Stop alarm**, **I’m here!**, **Reset**, or mutes the sound. Stopping audio alone leaves the session open.
+- At prepTime, show the prep banner and play a gentle one-shot reminder with a soft vibration. Skip this milestone when prep time is zero.
+- At leaveTime, show the leave banner and play a more urgent one-shot reminder with a stronger vibration. If the session starts late or an alarm is delivered late, surface only the current phase.
+- At targetTime, sound the alarm and vibrate repeatedly until the user chooses **Stop alarm**, **I’m here!**, **Reset**, or mutes the sound. Stopping audio alone leaves the session open.
 - **Reset** ends the session without saving a trip. **I’m here!** ends it, cancels pending reminders, and saves one trip.
 - Background reminders depend on Android permissions and sound settings. Explain any loss of background reminders in the app. After reboot, restore future alerts once the device has been unlocked.
 

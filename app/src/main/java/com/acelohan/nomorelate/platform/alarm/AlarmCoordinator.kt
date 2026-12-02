@@ -300,21 +300,43 @@ class AlarmCoordinator(
         )
 
     private fun ensureChannels() {
-        fun channel(id: String, name: Int, importance: Int, sound: String? = null) =
-            NotificationChannel(id, context.getString(name), importance).apply {
+        fun channel(
+            id: String,
+            name: Int,
+            importance: Int,
+            sound: String? = null,
+            vibration: LongArray? = null,
+        ) = NotificationChannel(id, context.getString(name), importance).apply {
                 // Use a resource name so retained Android channels survive APK resource ID changes.
                 val uri = sound?.let { Uri.parse("android.resource://${context.packageName}/raw/$it") }
                 setSound(uri, alarmAudio)
+                if (vibration != null) {
+                    enableVibration(true)
+                    vibrationPattern = vibration
+                }
             }
         val wanted = listOf(
-            channel(PREP_CHANNEL, R.string.p4_prep_channel, NotificationManager.IMPORTANCE_DEFAULT, "commute_prep"),
-            channel(LEAVE_CHANNEL, R.string.p4_leave_channel, NotificationManager.IMPORTANCE_HIGH, "commute_leave"),
-            channel(DEADLINE_CHANNEL, R.string.p4_deadline_channel, NotificationManager.IMPORTANCE_HIGH),
+            channel(PREP_CHANNEL, R.string.p4_prep_channel, NotificationManager.IMPORTANCE_DEFAULT, "commute_prep", ReminderHaptics.PREP_PATTERN),
+            channel(LEAVE_CHANNEL, R.string.p4_leave_channel, NotificationManager.IMPORTANCE_HIGH, "commute_leave", ReminderHaptics.LEAVE_PATTERN),
+            channel(DEADLINE_CHANNEL, R.string.p4_deadline_channel, NotificationManager.IMPORTANCE_HIGH, vibration = ReminderHaptics.DEADLINE_PATTERN),
             channel(QUIET_CHANNEL, R.string.p4_quiet_channel, NotificationManager.IMPORTANCE_LOW),
             channel(LIVE_CHANNEL, R.string.p4_live_channel, NotificationManager.IMPORTANCE_LOW),
         )
-        val missing = wanted.filter { notifications.getNotificationChannel(it.id) == null }
-        if (missing.isNotEmpty()) notifications.createNotificationChannels(missing)
+        val upsert = wanted.filter { want ->
+            val existing = notifications.getNotificationChannel(want.id)
+            if (existing == null) return@filter true
+            val sameVibration = want.shouldVibrate() == existing.shouldVibrate() &&
+                (want.vibrationPattern ?: longArrayOf()).contentEquals(existing.vibrationPattern ?: longArrayOf())
+            if (!sameVibration) {
+                // Channels keep their creation settings; rebuild once so the pattern
+                // above takes effect on upgraded installs too.
+                notifications.deleteNotificationChannel(want.id)
+                true
+            } else {
+                false
+            }
+        }
+        if (upsert.isNotEmpty()) notifications.createNotificationChannels(upsert)
     }
 
     companion object {

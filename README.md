@@ -65,7 +65,7 @@ Home and work addresses, settings, and trip history are stored on the device and
 
 Open **Set up background alerts** on Countdown to enable notifications and, on Android 12 or later, allow the app under **Alarms & reminders**. If either setting is unavailable, reminders work while the app is open. System notification channel settings, alarm volume, and Do Not Disturb can affect audibility.
 
-With access enabled, Android schedules individual prep, leave, and arrival-deadline alarms. **Stop alarm** on the deadline notification silences the alarm without ending the commute. **Reset** and **I’m here!** end the session and cancel pending alerts. After a reboot and first unlock, upcoming reminders are restored; missed alerts are not replayed. If you force-stop the app, reopen it before relying on reminders.
+With access enabled, Android schedules individual prep, leave, and arrival-deadline alarms with vibration. **Stop alarm** on the deadline notification silences the alarm without ending the commute. **Reset** and **I’m here!** end the session and cancel pending alerts. After a reboot and first unlock, upcoming reminders are restored; missed alerts are not replayed. If you force-stop the app, reopen it before relying on reminders.
 
 The 10-second test and sound preview stay in the app and do not create trips.
 
@@ -73,7 +73,7 @@ The 10-second test and sound preview stay in the app and do not create trips.
 
 Automated checks:
 
-- `:app:testDebugUnitTest` — `CommuteRulesTest`, 10 tests, and `StreakRulesTest`, 6 tests (daily streak, grace window, freeze).
+- `:app:testDebugUnitTest` — `CommuteRulesTest`, 10 tests, and `StreakRulesTest`, 6 tests (daily streak, grace window, freeze), and `ReminderHapticsTest`, 3 tests.
 - `:app:connectedDebugAndroidTest` — 8 persistence and Maps-intent tests on an API 36 emulator.
 - `:app:lintDebug` — 0 errors; warnings are dependency updates, unused raw sounds, a missing launcher icon, and KTX suggestions.
 
@@ -103,7 +103,7 @@ Two checks remain pending:
 Reproduce on a physical device:
 
 1. Enable notifications and **Alarms & reminders**, set prep and travel to 1 minute, and choose a deadline three to four minutes ahead.
-2. Start the commute, lock the screen, and confirm audible get-ready and leave reminders plus the repeating deadline alarm. Tap **Stop alarm** and confirm the commute is still active.
+2. Start the commute, lock the screen, and confirm audible and vibrating get-ready and leave reminders plus the repeating deadline alarm. Tap **Stop alarm** and confirm the commute is still active.
 3. With the screen off, run `adb shell dumpsys battery unplug` and `adb shell dumpsys deviceidle force-idle deep`, then check `adb shell dumpsys deviceidle get deep`. If Android stays out of IDLE because of a pending alarm clock, record that state and verify the alarms still arrive.
 4. Reboot before the first milestone and confirm the reminders are restored; repeat with each permission disabled to check the foreground-only fallback.
 
