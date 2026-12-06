@@ -224,7 +224,6 @@ fun CommuteApp(model: CommuteViewModel) {
                                 CountdownScreen(
                                     schedule = schedule,
                                     active = session != null,
-                                    stats = state.history.stats,
                                     streak = state.streak,
                                     now = clock.wall,
                                     busy = busy,

@@ -2,7 +2,6 @@ package com.acelohan.nomorelate.platform.alarm
 
 import android.app.NotificationManager
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.acelohan.nomorelate.data.CommuteRepository
@@ -45,7 +44,7 @@ class ReminderHapticsChannelTest {
         val id = "haptics-${UUID.randomUUID()}"
         databaseName = "$id.db"
         preferencesFile = File(context.cacheDir, "$id.preferences_pb")
-        database = Room.databaseBuilder(context, CommuteDatabase::class.java, databaseName).build()
+        database = CommuteDatabase.open(context, databaseName)
         storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val preferences = PreferenceDataStoreFactory.create(scope = storeScope) { preferencesFile }
         val repository = CommuteRepository(

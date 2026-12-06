@@ -73,12 +73,13 @@ fun StreakCard(
                             color = dayColor(day.status),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(Modifier.padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
                                 Text(
                                     day.date.format(dayFormatter),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
                                     textAlign = TextAlign.Center,
+                                    maxLines = 1,
                                 )
                             }
                         }
@@ -92,6 +93,7 @@ fun StreakCard(
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }

@@ -4,10 +4,8 @@ import android.app.Application
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.room.Room
 import com.acelohan.nomorelate.data.CommuteRepository
 import com.acelohan.nomorelate.data.local.CommuteDatabase
-import com.acelohan.nomorelate.data.local.MIGRATION_2_3
 import com.acelohan.nomorelate.data.settings.CommuteSettingsStore
 import com.acelohan.nomorelate.domain.ClockReading
 import com.acelohan.nomorelate.platform.alarm.AlarmCoordinator
@@ -19,7 +17,7 @@ class CommuteApplication : Application() {
     val alarms by lazy { AlarmCoordinator(this, commuteRepository) }
 
     val commuteRepository by lazy {
-        val database = Room.databaseBuilder(this, CommuteDatabase::class.java, "commutes.db").addMigrations(MIGRATION_2_3).build()
+        val database = CommuteDatabase.open(this)
         CommuteRepository(database, CommuteSettingsStore(commutePreferences)) {
             ClockReading(
                 now = Instant.now(),

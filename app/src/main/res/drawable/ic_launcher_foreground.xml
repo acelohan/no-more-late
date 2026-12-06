@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer clock ring inside the 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,28A26,26 0 1,1 53.99,28Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.5" />
+    <!-- Top alarm cap -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M47,22H61"
+        android:strokeColor="#A5B4FC"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.5" />
+    <!-- Clock hands pointing to 08:30 / active countdown -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,39V54L64,60"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5" />
+    <!-- On-time accent badge -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M71,61A10,10 0 1,1 70.99,61Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M66.5,71L69.5,74L75.5,67.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.8" />
+</vector>

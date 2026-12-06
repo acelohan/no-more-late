@@ -33,7 +33,8 @@ class StreakRepository(
             freezeDao.observe(),
             settingsStore.settings,
         ) { rows, freeze, settings ->
-            val today = LocalDate.now(clock.read().zoneId)
+            val reading = clock.read()
+            val today = reading.now.atZone(reading.zoneId).toLocalDate()
             val days = rows.map { it.toDomain() }.filter { it.date <= today }
             val freezeCount = freeze?.freezeCount ?: 0
             StreakRules.state(days, today, freezeCount)
@@ -70,11 +71,12 @@ class StreakRepository(
     suspend fun useFreeze(date: LocalDate): Boolean {
         val freeze = freezeDao.byId(FREEZE_SLOT) ?: return false
         if (freeze.freezeCount <= 0) return false
-        val today = LocalDate.now(clock.read().zoneId)
+        val reading = clock.read()
+        val zone = reading.zoneId
+        val today = reading.now.atZone(zone).toLocalDate()
         if (date.isAfter(today)) return false
         val existing = dao.byDate(date.toString())
         if (existing != null && existing.status != StreakDayStatus.MISSED) return false
-        val zone = clock.read().zoneId
         val settings = settingsStore.settings.first()
         val deadline = StreakRules.deadlineFor(date, settings.targetTime, zone)
         dao.insert(

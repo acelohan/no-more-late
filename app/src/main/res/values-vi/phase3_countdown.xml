@@ -2,8 +2,6 @@
 <resources>
     <string name="p3_muted">Tắt âm thanh</string>
     <string name="p3_unmuted">Bật âm thanh</string>
-    <string name="p3_streak">Chuỗi đúng giờ: %1$d</string>
-    <string name="p3_best">Tốt nhất: %1$d</string>
     <string name="p3_deadline">Giờ phải đến</string>
     <string name="p3_reset">Đặt lại</string>
     <string name="p3_start">Bắt đầu</string>

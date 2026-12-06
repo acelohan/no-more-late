@@ -22,21 +22,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.acelohan.nomorelate.R
 import com.acelohan.nomorelate.data.CommuteHistory
 import com.acelohan.nomorelate.domain.CompletedTrip
 import com.acelohan.nomorelate.domain.EstimateComparison
+import com.acelohan.nomorelate.ui.theme.CommutePhaseColor
+import com.acelohan.nomorelate.ui.theme.phaseColor
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.abs
 
-private val arrivalFormatter = DateTimeFormatter.ofPattern("MMM d, uuuu · HH:mm", Locale.ENGLISH)
-private val onTimeColor = Color(0xFF6EE7B7)
-private val lateColor = Color(0xFFFDA4AF)
+private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+
+private fun formatArrival(arrivedAt: Instant): String {
+    val local = arrivedAt.atZone(ZoneId.systemDefault())
+    val date = local.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+    return "$date · ${local.format(timeFormatter)}"
+}
 
 @Composable
 fun HistoryScreen(
@@ -110,9 +117,10 @@ fun HistoryScreen(
 
 @Composable
 private fun TripCard(trip: CompletedTrip) {
+    val onTimeColor = phaseColor(CommutePhaseColor.GET_READY)
+    val lateColor = MaterialTheme.colorScheme.error
     HistoryCard {
-        val arrival = trip.arrivedAt.atZone(ZoneId.systemDefault()).format(arrivalFormatter)
-        Text(arrival, style = MaterialTheme.typography.titleSmall)
+        Text(formatArrival(trip.arrivedAt), style = MaterialTheme.typography.titleSmall)
         Text(
             stringResource(if (trip.onTime) R.string.history_on_time else R.string.history_late),
             color = if (trip.onTime) onTimeColor else lateColor,

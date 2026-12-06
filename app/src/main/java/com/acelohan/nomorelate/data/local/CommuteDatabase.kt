@@ -1,5 +1,6 @@
 package com.acelohan.nomorelate.data.local
 
+import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -10,6 +11,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -186,6 +188,14 @@ abstract class CommuteDatabase : RoomDatabase() {
     abstract fun commuteDao(): CommuteDao
     abstract fun streakDao(): StreakDao
     abstract fun streakFreezeDao(): StreakFreezeDao
+
+    companion object {
+        /** Opens the app database with all required schema migrations attached. */
+        fun open(context: Context, name: String = "commutes.db"): CommuteDatabase =
+            Room.databaseBuilder(context, CommuteDatabase::class.java, name)
+                .addMigrations(MIGRATION_2_3)
+                .build()
+    }
 }
 
 

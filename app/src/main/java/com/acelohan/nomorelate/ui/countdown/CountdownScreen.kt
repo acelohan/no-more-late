@@ -37,7 +37,6 @@ private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 fun CountdownScreen(
     schedule: CommuteSession,
     active: Boolean,
-    stats: HistoryStats,
     streak: StreakState?,
     now: Instant,
     busy: Boolean,
@@ -86,18 +85,6 @@ fun CountdownScreen(
         )
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.p3_streak, stats.currentStreak),
-                        Modifier.weight(1f),
-                        color = phaseColor(CommutePhaseColor.GET_READY),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Text(stringResource(R.string.p3_best, stats.bestStreak), style = MaterialTheme.typography.labelMedium)
-                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.p3_deadline), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                     TextButton(

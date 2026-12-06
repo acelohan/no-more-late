@@ -73,9 +73,9 @@ The 10-second test and sound preview stay in the app and do not create trips.
 
 Automated checks:
 
-- `:app:testDebugUnitTest` — `CommuteRulesTest`, 10 tests, and `StreakRulesTest`, 6 tests (daily streak, grace window, freeze), and `ReminderHapticsTest`, 3 tests.
-- `:app:connectedDebugAndroidTest` — 13 tests on an API 36 emulator (persistence, Maps handoff, and alarm-channel vibration). Note: `migratesExistingVersionOneSessionAndHistoryWithFreshReminderState` currently fails — pre-existing Room gap (no 1→3 migration path since the streak DB upgrade), unrelated to vibration.
-- `:app:lintDebug` — 0 errors; warnings are dependency updates, unused raw sounds, a missing launcher icon, and KTX suggestions.
+- `:app:testDebugUnitTest` — `CommuteRulesTest` (10 tests), `StreakRulesTest` (6 tests: daily streak, grace window, freeze), and `ReminderHapticsTest` (3 tests) — 19/19 passing.
+- Instrumented tests (`CommuteApi36` API 36 emulator) — 15/15 passing (`CommuteRepositoryTest` 5 tests including Room 1→3 migration, `StreakRepositoryTest` 2 tests, `LiveCountdownTest` 4 tests, `ReminderHapticsChannelTest` 1 test, and `GoogleMapsHandoffTest` 3 tests).
+- `:app:lintDebug` — 0 errors; remaining warnings are `InlinedApi`, `UnusedAttribute` (`localeConfig`), `PluralsCandidate`, `DataExtractionRules`, and `UseKtx` suggestions.
 
 Manual smoke test on an API 36 emulator (route saving, start, arrival, history, persistence):
 

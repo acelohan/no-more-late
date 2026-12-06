@@ -9,7 +9,7 @@ Help people who commute by motorcycle or car get ready, leave home, and arrive a
 ### Countdown
 
 - The main screen fits in one viewport at the default text size. The header includes an alarm sound toggle.
-- Show the current on-time streak, all-time best, an arrival deadline picker (HH:mm), and **Reset**.
+- Show the daily on-time streak card (current streak, all-time best, streak tier, Monday–Sunday week status strip, and available freeze count/action), an arrival deadline picker (HH:mm), and **Reset**.
 - The circular ring shows the fraction of time remaining. It is green above five minutes, amber from five minutes down to zero, and red at zero. Show the countdown as HH:mm:ss.
 - Put **Start** and **I’m here!** inside the ring. Arrival can be confirmed even after the deadline.
 - Show **Get ready** and **Leave home** times, a short status line, and a banner for the current alert or arrival result.
@@ -47,7 +47,9 @@ Help people who commute by motorcycle or car get ready, leave home, and arrive a
 - Actual duration is the time from **Start** to **I’m here!** in minutes and may include prep time.
 - Difference = saved travel estimate minus actual duration. Above +0.5 minutes is under the estimate; below −0.5 is over it; otherwise the trip is close to the estimate.
 - A trip is on time if the user confirms arrival at or before targetTime.
-- The current streak counts consecutive on-time trips backward from the most recent one. The best streak is the longest run across all saved trips. Streaks count trips rather than calendar days.
+- Daily streaks evaluate calendar days (Monday–Sunday week view). Confirming arrival at or before the day's deadline marks the day **On time** (`PERFECT`); within 30 minutes after the deadline marks it **Grace**; beyond 30 minutes marks it **Missed**. Multiple check-ins on the same day keep the best status.
+- Completing at least 5 non-missed days in the previous Monday–Sunday week awards 1 streak freeze on the first check-in of a later week. A freeze can convert a missed day (up to today) to **Frozen**, keeping the consecutive streak alive.
+- The current daily streak counts consecutive non-missed days (`PERFECT`, `GRACE`, or `FROZEN`) backward; the best streak is the longest consecutive run across recorded days. Streak tiers progress across Spark (0+), Flame (3+), Bonfire (7+), and Inferno (14+). **Clear history** resets trips, daily streak records, and freeze counts.
 
 ## Data model
 
@@ -56,6 +58,7 @@ Help people who commute by motorcycle or car get ready, leave home, and arrive a
 | Settings | Origin, destination, travel mode, prep minutes, estimated travel minutes, arrival deadline, mute preference |
 | Active session | Session ID, start time, target/prep/leave timestamps, time zone, settings snapshot, alert state |
 | Completed trip | Session ID, arrival timestamp, elapsed minutes since Start, estimate in minutes, on-time status |
+| Daily streak | Calendar date, status (`PERFECT`, `GRACE`, `FROZEN`, `MISSED`, `UPCOMING`), check-in time, deadline, time zone, plus freeze count and last award date |
 
 ## Android implementation
 
